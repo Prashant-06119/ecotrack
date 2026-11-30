@@ -85,6 +85,9 @@ class ProductionConfig(BaseConfig):
     REMEMBER_COOKIE_SECURE = True
     REMEMBER_COOKIE_HTTPONLY = True
     SQLALCHEMY_DATABASE_URI = _build_database_uri()
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {} if SQLALCHEMY_DATABASE_URI.startswith("sqlite:") else BaseConfig.SQLALCHEMY_ENGINE_OPTIONS
+    )
 
 
 CONFIG_MAP = {

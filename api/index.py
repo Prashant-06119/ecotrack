@@ -2,6 +2,7 @@
 
 import os
 import sys
+import traceback
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
@@ -9,20 +10,37 @@ if ROOT_DIR not in sys.path:
 
 os.environ.setdefault("FLASK_ENV", "production")
 
-from app import create_app  # noqa: E402
-from app.extensions import db  # noqa: E402
-from app.models import User  # noqa: E402
+_db_initialized = False
 
-app = create_app(os.getenv("FLASK_ENV", "production"))
+try:
+    from app import create_app
+    from app.extensions import db
+    from app.models import User
 
-# Bootstrap ephemeral /tmp SQLite on Vercel when no external DATABASE_URL is configured
-if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite:"):
-    with app.app_context():
-        db.create_all()
-        if User.query.count() == 0:
-            try:
+    app = create_app(os.getenv("FLASK_ENV", "production"))
+
+    @app.before_request
+    def _ensure_vercel_sqlite_seeded():
+        """Lazily initialize /tmp SQLite on first request when no external DB is set."""
+        global _db_initialized
+        if _db_initialized:
+            return
+        if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite:"):
+            db.create_all()
+            if User.query.count() == 0:
                 from database.seed import seed
 
                 seed()
-            except Exception:
-                db.session.rollback()
+        _db_initialized = True
+
+except Exception:
+    _startup_error = traceback.format_exc()
+    print(_startup_error, file=sys.stderr)
+
+    def app(environ, start_response):
+        body = f"EcoTrack startup error:\n\n{_startup_error}".encode("utf-8")
+        start_response(
+            "500 Internal Server Error",
+            [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", str(len(body)))],
+        )
+        return [body]

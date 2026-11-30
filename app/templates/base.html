@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" class="{{ 'sidebar-collapsed' if sidebar_collapsed else '' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <meta name="description" content="{% block meta_description %}EcoTrack – Smart Waste Collection &amp; Management Platform{% endblock %}" />
+  <title>{% block title %}EcoTrack{% endblock %} | EcoTrack</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  {% block extra_head %}{% endblock %}
+
+  <style>
+    /* ── App Shell ── */
+    body { font-family: var(--font-body); background: var(--color-bg); color: var(--color-text); margin: 0; }
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, #022c22 0%, #064e3b 55%, #0f172a 100%);
+      color: #fff;
+      border-right: 1px solid rgba(52, 211, 153, 0.18);
+      box-shadow: 8px 0 30px rgba(2, 44, 34, 0.14);
+      display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh;
+      z-index: 200; transition: width 0.2s ease, transform 0.2s ease;
+      overflow-y: auto; overflow-x: hidden;
+    }
+    .sidebar-logo { padding: 1.5rem 1.25rem; display: flex; align-items: center; gap: .75rem; border-bottom: 1px solid rgba(52, 211, 153, 0.16); }
+    .sidebar-logo img { width: 36px; height: 36px; }
+    .sidebar-logo-text { font-family: var(--font-heading); font-weight: 800; font-size: 1.15rem; color: #fff; line-height: 1.1; }
+    .sidebar-logo-text span { font-size: .65rem; font-weight: 600; color: #6EE7B7; display: block; letter-spacing: .06em; text-transform: uppercase; }
+    .sidebar-nav { flex: 1; padding: 1rem 0; }
+    .sidebar-section-label { font-size: .6875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(167, 243, 208, 0.55); padding: .5rem 1.25rem .25rem; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: .75rem; padding: .65rem 1.15rem;
+      color: rgba(236, 253, 245, 0.78); text-decoration: none; font-size: .875rem; font-weight: 500;
+      transition: all .18s ease; position: relative; margin: .15rem .65rem;
+      border-radius: var(--radius-md);
+    }
+    .sidebar-link:hover { background: rgba(52, 211, 153, 0.12); color: #fff; transform: translateX(3px); }
+    .sidebar-link.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.2));
+      color: #fff;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+    .sidebar-link.active::before { content: ''; position: absolute; left: -.65rem; top: .3rem; bottom: .3rem; width: 3px; background: #34D399; border-radius: 0 3px 3px 0; }
+    .sidebar-link i { width: 18px; height: 18px; flex-shrink: 0; }
+    .sidebar-badge { margin-left: auto; background: var(--color-danger); color: #fff; font-size: .625rem; font-weight: 700; padding: .125rem .425rem; border-radius: 999px; min-width: 18px; text-align: center; }
+    .sidebar-footer { padding: 1rem 1.25rem; border-top: 1px solid rgba(52, 211, 153, 0.16); background: rgba(0,0,0,0.18); }
+    .sidebar-user { display: flex; align-items: center; gap: .625rem; }
+    .sidebar-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #10B981, #059669); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .875rem; font-weight: 700; flex-shrink: 0; box-shadow: 0 4px 10px rgba(16,185,129,0.4); }
+    .sidebar-user-info { min-width: 0; }
+    .sidebar-user-name { font-weight: 600; font-size: .8125rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: .6875rem; color: #6EE7B7; text-transform: capitalize; }
+
+    /* ── Main content area ── */
+    .main-content { flex: 1; margin-left: 260px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .2s ease; }
+
+    /* ── Topbar ── */
+    .topbar {
+      height: 62px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      display: flex; align-items: center; padding: 0 1.5rem; gap: 1rem; position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-toggle { display: none; background: none; border: none; cursor: pointer; padding: .375rem; color: var(--color-text-secondary); border-radius: var(--radius-sm); }
+    .topbar-title { font-family: var(--font-heading); font-weight: 700; font-size: 1rem; }
+    .topbar-spacer { flex: 1; }
+    .topbar-actions { display: flex; align-items: center; gap: .5rem; }
+    .notif-btn { position: relative; background: none; border: none; cursor: pointer; padding: .5rem; border-radius: var(--radius-sm); color: var(--color-text-secondary); display: flex; align-items: center; }
+    .notif-btn:hover { background: var(--color-bg); }
+    .notif-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--color-danger); border-radius: 50%; border: 2px solid var(--color-surface); }
+    .role-badge { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .25rem .625rem; border-radius: 999px; }
+    .role-badge.admin { background: #FEF3C7; color: #92400E; }
+    .role-badge.citizen { background: var(--color-primary-soft); color: var(--color-primary-dark); }
+    .role-badge.staff { background: #EDE9FE; color: #5B21B6; }
+    .user-menu { position: relative; }
+    .user-menu-btn { display: flex; align-items: center; gap: .5rem; background: none; border: none; cursor: pointer; padding: .375rem .625rem; border-radius: var(--radius-md); font-size: .8125rem; font-weight: 500; color: var(--color-text); }
+    .user-menu-btn:hover { background: var(--color-bg); }
+    .user-menu-btn .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; }
+    .user-dropdown { position: absolute; right: 0; top: calc(100% + .5rem); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); min-width: 180px; display: none; z-index: 300; }
+    .user-dropdown.open { display: block; }
+    .user-dropdown a, .user-dropdown button { display: flex; align-items: center; gap: .625rem; width: 100%; text-align: left; padding: .625rem 1rem; font-size: .8125rem; color: var(--color-text); text-decoration: none; background: none; border: none; cursor: pointer; }
+    .user-dropdown a:hover, .user-dropdown button:hover { background: var(--color-bg); }
+    .user-dropdown hr { margin: .25rem 0; border: none; border-top: 1px solid var(--color-border); }
+
+    /* ── Page content ── */
+    .page-content { flex: 1; padding: 2rem 1.5rem; }
+    .page-header { margin-bottom: 1.75rem; }
+    .page-header h1 { font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem; margin: 0 0 .25rem; }
+    .page-header p { color: var(--color-text-secondary); margin: 0; font-size: .9rem; }
+
+    /* ── Flash messages ── */
+    .flash-container { padding: .75rem 1.5rem 0; }
+    .flash { display: flex; align-items: center; gap: .625rem; padding: .75rem 1rem; border-radius: var(--radius-md); font-size: .875rem; margin-bottom: .5rem; }
+    .flash-success { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+    .flash-error { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+    .flash-warning { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+    .flash-info { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .flash-dismiss { margin-left: auto; background: none; border: none; cursor: pointer; opacity: .6; display: flex; }
+    .flash-dismiss:hover { opacity: 1; }
+
+    /* ── Responsive ── */
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+      .topbar-toggle { display: flex; }
+      .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 190; }
+      .sidebar-overlay.show { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+{% block body %}
+<div class="app-shell">
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="8" fill="#059669"/>
+        <path d="M18 8C12.477 8 8 12.477 8 18s4.477 10 10 10 10-4.477 10-10S23.523 8 18 8zm0 2c4.418 0 8 3.582 8 8a7.97 7.97 0 01-1.75 4.985l-6.235-6.235V10.05A7.95 7.95 0 0118 10zm-2 .05v6.7l-4.985-4.985A7.97 7.97 0 0116 10.05zm-5.414 3.164l5.657 5.657H10.05A7.95 7.95 0 0110.586 13.214zm-.535 4.786h6.7l-4.985 4.985A7.97 7.97 0 0110.05 18zm1.715 6.414L16.75 19.42l.586.585v6.945A7.97 7.97 0 0111.765 24.414zM18 25.95v-6.7l4.985 4.985A7.97 7.97 0 0118 25.95zm6.414-3.164l-5.657-5.657h6.193A7.97 7.97 0 0124.414 22.786z" fill="white"/>
+      </svg>
+      <div class="sidebar-logo-text">EcoTrack<span>Waste Management</span></div>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% block sidebar_nav %}{% endblock %}
+    </nav>
+
+    <div class="sidebar-footer">
+      {% if current_user.is_authenticated %}
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">{{ current_user.full_name[0].upper() }}</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">{{ current_user.full_name }}</div>
+          <div class="sidebar-user-role">{{ current_user.role }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="topbar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <i data-lucide="menu" width="20" height="20"></i>
+      </button>
+      <span class="topbar-title">{% block topbar_title %}EcoTrack{% endblock %}</span>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-actions">
+        {% if current_user.is_authenticated %}
+          <span class="role-badge {{ current_user.role }}">{{ current_user.role }}</span>
+
+          <!-- Notifications -->
+          <a href="{% block notif_link %}#{% endblock %}" class="notif-btn" aria-label="Notifications">
+            <i data-lucide="bell" width="20" height="20"></i>
+            {% if unread_count is defined and unread_count %}
+            <span class="notif-dot"></span>
+            {% endif %}
+          </a>
+
+          <!-- User menu -->
+          <div class="user-menu">
+            <button class="user-menu-btn" id="userMenuBtn">
+              <div class="avatar">{{ current_user.full_name[0].upper() }}</div>
+              <span>{{ current_user.full_name.split()[0] }}</span>
+              <i data-lucide="chevron-down" width="14" height="14"></i>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              {% block user_menu_links %}{% endblock %}
+              <hr/>
+              <form action="{{ url_for('auth.logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit">
+                  <i data-lucide="log-out" width="16" height="16"></i> Sign Out
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div class="flash-container" id="flashContainer">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ 'error' if category == 'danger' else category }}" role="alert">
+            <i data-lucide="{{ 'check-circle' if category == 'success' else 'alert-circle' if category in ('error','danger') else 'info' }}" width="16" height="16"></i>
+            <span>{{ message }}</span>
+            <button class="flash-dismiss" onclick="this.parentElement.remove()" aria-label="Dismiss">
+              <i data-lucide="x" width="14" height="14"></i>
+            </button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- /.main-content -->
+</div><!-- /.app-shell -->
+{% endblock body %}
+
+<!-- Chart.js (loaded only where needed) -->
+{% block scripts %}{% endblock %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>lucide.createIcons();</script>
+</body>
+</html>

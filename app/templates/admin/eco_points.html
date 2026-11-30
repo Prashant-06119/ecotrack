@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Eco Leaderboard{% endblock %}
+{% block topbar_title %}Eco Points Leaderboard{% endblock %}
+{% block notif_link %}#{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('admin.staff_list') }}"><i data-lucide="users" width="16" height="16"></i> Staff</a>{% endblock %}
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Overview</div>
+<a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<div class="sidebar-section-label">Management</div>
+<a href="{{ url_for('admin.requests_list') }}" class="sidebar-link"><i data-lucide="list" width="18" height="18"></i> Requests</a>
+<a href="{{ url_for('admin.citizens_list') }}" class="sidebar-link"><i data-lucide="users" width="18" height="18"></i> Citizens</a>
+<a href="{{ url_for('admin.staff_list') }}" class="sidebar-link"><i data-lucide="hard-hat" width="18" height="18"></i> Staff</a>
+<a href="{{ url_for('admin.complaints_list') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<div class="sidebar-section-label">Analytics</div>
+<a href="{{ url_for('admin.reports') }}" class="sidebar-link"><i data-lucide="bar-chart-3" width="18" height="18"></i> Reports</a>
+<a href="{{ url_for('admin.eco_points_board') }}" class="sidebar-link active"><i data-lucide="star" width="18" height="18"></i> Eco Leaderboard</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Eco Points Leaderboard</h1>
+  <p>Top citizens ranked by their environmental contribution score.</p>
+</div>
+
+<!-- Top 3 Podium -->
+{% if leaderboard|length >= 3 %}
+<div style="display:flex;justify-content:center;align-items:flex-end;gap:1rem;margin-bottom:2.5rem;flex-wrap:wrap;">
+  <!-- 2nd place -->
+  <div style="text-align:center;order:1;">
+    <div style="width:64px;height:64px;border-radius:50%;background:#9CA3AF;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.5rem;margin:0 auto .625rem;">{{ leaderboard[1].full_name[0].upper() }}</div>
+    <div style="font-weight:700;font-size:.9rem;">{{ leaderboard[1].full_name }}</div>
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:1.25rem;color:#9CA3AF;">{{ leaderboard[1].total_pts }} pts</div>
+    <div style="background:#E5E7EB;border-radius:var(--radius-md);height:60px;margin-top:.75rem;display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-weight:800;font-size:1.5rem;color:#9CA3AF;width:80px;margin-inline:auto;">2</div>
+  </div>
+  <!-- 1st place -->
+  <div style="text-align:center;order:0;">
+    <div style="display:inline-flex;align-items:center;justify-content:center;margin-bottom:.375rem;"><i data-lucide="crown" width="24" height="24" style="color:#D97706;"></i></div>
+    <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#D97706,#F59E0B);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2rem;margin:0 auto .625rem;">{{ leaderboard[0].full_name[0].upper() }}</div>
+    <div style="font-weight:800;font-size:1rem;">{{ leaderboard[0].full_name }}</div>
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:1.5rem;color:#D97706;">{{ leaderboard[0].total_pts }} pts</div>
+    <div style="background:linear-gradient(135deg,#D97706,#F59E0B);border-radius:var(--radius-md);height:80px;margin-top:.75rem;display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-weight:800;font-size:2rem;color:#fff;width:80px;margin-inline:auto;">1</div>
+  </div>
+  <!-- 3rd place -->
+  <div style="text-align:center;order:2;">
+    <div style="width:60px;height:60px;border-radius:50%;background:#78350F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.25rem;margin:0 auto .625rem;">{{ leaderboard[2].full_name[0].upper() }}</div>
+    <div style="font-weight:700;font-size:.9rem;">{{ leaderboard[2].full_name }}</div>
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:1.125rem;color:#78350F;">{{ leaderboard[2].total_pts }} pts</div>
+    <div style="background:#FEF3C7;border-radius:var(--radius-md);height:48px;margin-top:.75rem;display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-weight:800;font-size:1.25rem;color:#78350F;width:80px;margin-inline:auto;">3</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Full Table -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);">
+    <div style="font-family:var(--font-heading);font-weight:700;">All Rankings</div>
+  </div>
+  {% if leaderboard %}
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="background:var(--color-bg);">
+        {% for h in ['Rank','Citizen','Email','Pickups','Eco Points'] %}
+        <th style="padding:.75rem 1.5rem;text-align:left;font-size:.75rem;font-weight:600;color:var(--color-text-muted);letter-spacing:.05em;text-transform:uppercase;">{{ h }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in leaderboard %}
+      <tr style="border-top:1px solid var(--color-border);{{ 'background:var(--color-primary-soft);' if loop.index <= 3 else '' }}" onmouseover="this.style.background='var(--color-bg)'" onmouseout="this.style.background='{{ 'var(--color-primary-soft)' if loop.index <= 3 else '' }}'">
+        <td style="padding:.875rem 1.5rem;font-family:var(--font-heading);font-weight:800;font-size:1.125rem;color:{{ '#D97706' if loop.index==1 else '#9CA3AF' if loop.index==2 else '#78350F' if loop.index==3 else 'var(--color-text-muted)' }};">{{ loop.index }}</td>
+        <td style="padding:.875rem 1.5rem;">
+          <div style="display:flex;align-items:center;gap:.625rem;">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.875rem;flex-shrink:0;">{{ entry.full_name[0].upper() }}</div>
+            <div style="font-weight:600;font-size:.9rem;">{{ entry.full_name }}</div>
+          </div>
+        </td>
+        <td style="padding:.875rem 1.5rem;font-size:.875rem;color:var(--color-text-secondary);">{{ entry.email }}</td>
+        <td style="padding:.875rem 1.5rem;font-size:.875rem;font-weight:600;">{{ entry.pickup_count }}</td>
+        <td style="padding:.875rem 1.5rem;">
+          <div style="display:flex;align-items:center;gap:.5rem;">
+            <i data-lucide="star" width="16" height="16" style="color:#D97706;"></i>
+            <span style="font-family:var(--font-heading);font-weight:800;font-size:1.125rem;color:var(--color-primary);">{{ entry.total_pts }}</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding:3rem;text-align:center;color:var(--color-text-muted);">
+    <i data-lucide="star" width="40" height="40" style="margin-bottom:1rem;color:var(--color-border);"></i>
+    <div>No eco points recorded yet.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block topbar_title %}Notifications{% endblock %}
+{% block notif_link %}{{ url_for('citizen.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('citizen.profile') }}"><i data-lucide="user" width="16" height="16"></i> My Profile</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Main</div>
+<a href="{{ url_for('citizen.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('citizen.new_request') }}" class="sidebar-link"><i data-lucide="calendar-plus" width="18" height="18"></i> New Request</a>
+<a href="{{ url_for('citizen.my_requests') }}" class="sidebar-link"><i data-lucide="list" width="18" height="18"></i> My Requests</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('citizen.complaints') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<a href="{{ url_for('citizen.eco_points') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Points</a>
+<a href="{{ url_for('citizen.notifications') }}" class="sidebar-link active"><i data-lucide="bell" width="18" height="18"></i> Notifications</a>
+<div class="sidebar-section-label">Account</div>
+<a href="{{ url_for('citizen.profile') }}" class="sidebar-link"><i data-lucide="user-cog" width="18" height="18"></i> Profile</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;">
+  <div>
+    <h1>Notifications</h1>
+    <p>Stay up to date with your collection requests and updates.</p>
+  </div>
+  {% if notifications %}
+  <form method="POST" action="{{ url_for('citizen.mark_notifications_read') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" style="padding:.5rem 1rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.8125rem;font-weight:600;background:#fff;cursor:pointer;display:flex;align-items:center;gap:.375rem;">
+      <i data-lucide="check-check" width="14" height="14"></i> Mark all read
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  {% if notifications %}
+    {% for n in notifications %}
+    <div style="display:flex;gap:1rem;padding:1.125rem 1.5rem;border-bottom:1px solid var(--color-border);{{ 'background:var(--color-primary-soft);' if not n.is_read else '' }}">
+      <div style="width:40px;height:40px;border-radius:50%;background:{{ 'var(--color-primary)' if not n.is_read else 'var(--color-bg)' }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i data-lucide="bell" width="18" height="18" style="color:{{ '#fff' if not n.is_read else 'var(--color-text-muted)' }};"></i>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:.9rem;font-weight:{{ '600' if not n.is_read else '400' }};margin-bottom:.2rem;">{{ n.message }}</div>
+        <div style="font-size:.75rem;color:var(--color-text-muted);">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+      </div>
+      {% if not n.is_read %}
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary);flex-shrink:0;margin-top:.4rem;"></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <div style="padding:3.5rem;text-align:center;">
+    <i data-lucide="bell-off" width="40" height="40" style="color:var(--color-border);margin-bottom:1rem;"></i>
+    <div style="font-weight:600;margin-bottom:.375rem;">No notifications</div>
+    <div style="font-size:.875rem;color:var(--color-text-muted);">You're all caught up! Notifications will appear here when your requests are updated.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

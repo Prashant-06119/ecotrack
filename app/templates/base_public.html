@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{% block title %}EcoTrack{% endblock %} | EcoTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: var(--font-body); background: var(--color-bg); color: var(--color-text); margin: 0; }
+    .flash-container { max-width: 480px; margin: 0 auto; padding: 1rem 1.5rem 0; }
+    .flash { display: flex; align-items: center; gap: .625rem; padding: .75rem 1rem; border-radius: var(--radius-md); font-size: .875rem; margin-bottom: .5rem; }
+    .flash-success { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+    .flash-error, .flash-danger { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+    .flash-warning { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+    .flash-dismiss { margin-left: auto; background: none; border: none; cursor: pointer; opacity: .6; }
+  </style>
+</head>
+<body>
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">
+          <i data-lucide="{{ 'check-circle' if category == 'success' else 'alert-circle' }}" width="16" height="16"></i>
+          <span>{{ message }}</span>
+          <button class="flash-dismiss" onclick="this.parentElement.remove()"><i data-lucide="x" width="14" height="14"></i></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+  {% block content %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

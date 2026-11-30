@@ -1,0 +1,61 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pycache
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# Environment files (never bake secrets into the image)
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# IDE / editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+*.md
+docs/
+
+# CI/CD
+.github/
+
+# Node (if any tooling is added later)
+node_modules/
+
+# Migrations folder (handled at runtime via flask db upgrade)
+# Keep it — migrations must be inside image for `flask db upgrade`
+# migrations/
+
+# Logs
+*.log
+logs/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/

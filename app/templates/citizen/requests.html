@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}My Requests{% endblock %}
+{% block topbar_title %}My Requests{% endblock %}
+{% block notif_link %}{{ url_for('citizen.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('citizen.profile') }}"><i data-lucide="user" width="16" height="16"></i> My Profile</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Main</div>
+<a href="{{ url_for('citizen.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('citizen.new_request') }}" class="sidebar-link"><i data-lucide="calendar-plus" width="18" height="18"></i> New Request</a>
+<a href="{{ url_for('citizen.my_requests') }}" class="sidebar-link active"><i data-lucide="list" width="18" height="18"></i> My Requests</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('citizen.complaints') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<a href="{{ url_for('citizen.eco_points') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Points</a>
+<a href="{{ url_for('citizen.notifications') }}" class="sidebar-link"><i data-lucide="bell" width="18" height="18"></i> Notifications</a>
+<div class="sidebar-section-label">Account</div>
+<a href="{{ url_for('citizen.profile') }}" class="sidebar-link"><i data-lucide="user-cog" width="18" height="18"></i> Profile</a>
+<a href="{{ url_for('public.segregation_guide') }}" class="sidebar-link"><i data-lucide="book-open" width="18" height="18"></i> Waste Guide</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <h1>My Requests</h1>
+    <p>All your waste collection requests in one place.</p>
+  </div>
+  <a href="{{ url_for('citizen.new_request') }}" style="display:inline-flex;align-items:center;gap:.5rem;background:var(--color-primary);color:#fff;padding:.6rem 1.25rem;border-radius:var(--radius-md);font-weight:600;font-size:.875rem;text-decoration:none;white-space:nowrap;">
+    <i data-lucide="plus" width="16" height="16"></i> New Request
+  </a>
+</div>
+
+<!-- Filters -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;">
+  <form method="GET" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;width:100%;">
+    <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:200px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);padding:.5rem .875rem;background:#fff;">
+      <i data-lucide="search" width="16" height="16" style="color:var(--color-text-muted);flex-shrink:0;"></i>
+      <input type="text" name="q" value="{{ q or '' }}" placeholder="Search by ID or area..." style="border:none;outline:none;font-size:.875rem;width:100%;font-family:var(--font-body);">
+    </div>
+    <select name="status" style="padding:.5rem .875rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;">
+      <option value="">All Statuses</option>
+      {% for s in ['pending','assigned','in_progress','completed','cancelled','rejected'] %}
+      <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <select name="category" style="padding:.5rem .875rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;">
+      <option value="">All Categories</option>
+      {% for c in ['household','plastic','organic','e_waste','paper','glass','construction','other'] %}
+      <option value="{{ c }}" {{ 'selected' if category_filter == c }}>{{ c.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" style="padding:.5rem 1rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.875rem;font-weight:600;cursor:pointer;">Filter</button>
+    {% if q or status_filter or category_filter %}
+    <a href="{{ url_for('citizen.my_requests') }}" style="padding:.5rem 1rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;color:var(--color-text);text-decoration:none;">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Table -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  {% if requests %}
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:var(--color-bg);">
+          {% for h in ['Request ID','Category','Quantity','Area','Pickup Date','Status',''] %}
+          <th style="padding:.75rem 1.25rem;text-align:left;font-size:.75rem;font-weight:600;color:var(--color-text-muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;">{{ h }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+        {% set sc = {'pending':'#FEF3C7::#92400E','assigned':'#DBEAFE::#1E40AF','in_progress':'#EDE9FE::#5B21B6','completed':'#DCFCE7::#15803D','cancelled':'#F3F4F6::#374151','rejected':'#FEE2E2::#B91C1C'} %}
+        {% set colors = sc.get(req.status, '#F3F4F6::#374151').split('::') %}
+        <tr style="border-top:1px solid var(--color-border);" onmouseover="this.style.background='var(--color-bg)'" onmouseout="this.style.background=''">
+          <td style="padding:.875rem 1.25rem;font-family:var(--font-mono);font-size:.8125rem;color:var(--color-text-secondary);">{{ req.request_code }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;">{{ req.waste_category.replace('_',' ').title() }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;">{{ req.quantity_kg }} kg</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;color:var(--color-text-secondary);">{{ req.area }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;color:var(--color-text-secondary);">{{ req.preferred_date.strftime('%d %b %Y') }}</td>
+          <td style="padding:.875rem 1.25rem;">
+            <span style="background:{{ colors[0] }};color:{{ colors[1] }};font-size:.75rem;font-weight:700;padding:.2rem .625rem;border-radius:999px;">{{ req.status.replace('_',' ').title() }}</span>
+          </td>
+          <td style="padding:.875rem 1.25rem;">
+            <div style="display:flex;gap:.5rem;">
+              <a href="{{ url_for('citizen.request_detail', request_id=req.id) }}" style="font-size:.8125rem;color:var(--color-primary);font-weight:600;text-decoration:none;">View</a>
+              {% if req.status == 'pending' %}
+              <form method="POST" action="{{ url_for('citizen.cancel_request', request_id=req.id) }}" onsubmit="return confirm('Cancel this request?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="font-size:.8125rem;color:var(--color-danger);font-weight:600;background:none;border:none;cursor:pointer;padding:0;">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:3.5rem;text-align:center;">
+    <i data-lucide="search-x" width="40" height="40" style="color:var(--color-border);margin-bottom:1rem;"></i>
+    <div style="font-weight:600;margin-bottom:.375rem;">No requests found</div>
+    <div style="font-size:.875rem;color:var(--color-text-muted);margin-bottom:1.25rem;">
+      {% if q or status_filter or category_filter %}Try adjusting your filters.{% else %}You haven't made any requests yet.{% endif %}
+    </div>
+    <a href="{{ url_for('citizen.new_request') }}" style="display:inline-flex;align-items:center;gap:.5rem;background:var(--color-primary);color:#fff;padding:.6rem 1.25rem;border-radius:var(--radius-md);font-weight:600;font-size:.875rem;text-decoration:none;">
+      <i data-lucide="plus" width="16" height="16"></i> New Request
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

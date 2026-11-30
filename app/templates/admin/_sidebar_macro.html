@@ -1,0 +1,12 @@
+{% macro admin_sidebar(active='') %}
+<div class="sidebar-section-label">Overview</div>
+<a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {{ 'active' if active=='dashboard' }}"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<div class="sidebar-section-label">Management</div>
+<a href="{{ url_for('admin.requests_list') }}" class="sidebar-link {{ 'active' if active=='requests' }}"><i data-lucide="list" width="18" height="18"></i> Requests</a>
+<a href="{{ url_for('admin.citizens_list') }}" class="sidebar-link {{ 'active' if active=='citizens' }}"><i data-lucide="users" width="18" height="18"></i> Citizens</a>
+<a href="{{ url_for('admin.staff_list') }}" class="sidebar-link {{ 'active' if active=='staff' }}"><i data-lucide="hard-hat" width="18" height="18"></i> Staff</a>
+<a href="{{ url_for('admin.complaints_list') }}" class="sidebar-link {{ 'active' if active=='complaints' }}"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<div class="sidebar-section-label">Analytics</div>
+<a href="{{ url_for('admin.reports') }}" class="sidebar-link {{ 'active' if active=='reports' }}"><i data-lucide="bar-chart-3" width="18" height="18"></i> Reports</a>
+<a href="{{ url_for('admin.eco_points_board') }}" class="sidebar-link {{ 'active' if active=='eco' }}"><i data-lucide="star" width="18" height="18"></i> Eco Leaderboard</a>
+{% endmacro %}

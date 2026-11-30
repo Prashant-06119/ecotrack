@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta name="description" content="EcoTrack – Smart Waste Collection &amp; Management Platform. Track Waste. Build a Greener Future."/>
+  <title>EcoTrack – Smart Waste Collection &amp; Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: var(--font-body); background: #F8FAFC; color: var(--color-text); margin: 0; overflow-x: hidden; }
+    a { text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    section { padding: 5.5rem 0; position: relative; }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+
+    /* ── Glassmorphic Sticky Navbar ── */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(2, 44, 34, 0.85);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border-bottom: 1px solid rgba(52, 211, 153, 0.18);
+      padding: 0 1.5rem; height: 68px; display: flex; align-items: center;
+    }
+    .navbar-inner { max-width: 1220px; margin: 0 auto; width: 100%; display: flex; align-items: center; gap: 2rem; }
+    .navbar-brand { display: flex; align-items: center; gap: .625rem; }
+    .navbar-logo { width: 38px; height: 38px; filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.45)); }
+    .navbar-name { font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; color: #fff; letter-spacing: -.02em; }
+    .navbar-links { display: flex; align-items: center; gap: .25rem; margin: 0 auto; }
+    .navbar-links a { padding: .45rem .95rem; border-radius: var(--radius-md); font-size: .875rem; font-weight: 500; color: rgba(255,255,255,0.78); transition: all .2s; }
+    .navbar-links a:hover { background: rgba(52, 211, 153, 0.14); color: #fff; }
+    .navbar-cta { display: flex; align-items: center; gap: .625rem; }
+    .btn-nav { padding: .5rem 1.15rem; border-radius: var(--radius-md); font-size: .875rem; font-weight: 600; cursor: pointer; transition: all .18s; border: none; display: inline-flex; align-items: center; gap: .375rem; }
+    .btn-nav-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+    .btn-nav-ghost:hover { border-color: #34D399; background: rgba(52,211,153,0.16); }
+    .btn-nav-primary { background: linear-gradient(135deg, #10B981, #059669); color: #fff; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); }
+    .btn-nav-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.55); }
+    .nav-toggle { display: none; background: none; border: none; cursor: pointer; padding: .375rem; color: #fff; }
+
+    /* ── 3D WebGL Hero ── */
+    .hero {
+      background:
+        radial-gradient(ellipse 70% 60% at 75% 40%, rgba(16, 185, 129, 0.24) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 15% 80%, rgba(132, 204, 22, 0.14) 0%, transparent 65%),
+        linear-gradient(145deg, #022c22 0%, #064e3b 48%, #0f172a 100%);
+      color: #fff;
+      padding: 5.5rem 0 7.5rem;
+      overflow: hidden;
+    }
+    .hero-grid-bg {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.16;
+      background-image:
+        linear-gradient(rgba(52, 211, 153, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(52, 211, 153, 0.25) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 80%);
+    }
+    .hero-inner { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 3rem; align-items: center; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(16, 185, 129, 0.16); color: #6EE7B7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      padding: .425rem 1rem; border-radius: 999px; margin-bottom: 1.35rem;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.2);
+    }
+    .hero-title {
+      font-family: var(--font-heading); font-weight: 800;
+      font-size: clamp(2.25rem, 4.4vw, 3.35rem);
+      line-height: 1.08; margin: 0 0 1.25rem; color: #fff; letter-spacing: -.025em;
+    }
+    .hero-title span {
+      background: linear-gradient(120deg, #34D399 0%, #A3E635 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-desc { font-size: 1.0625rem; color: rgba(236, 253, 245, 0.82); line-height: 1.75; margin-bottom: 2rem; max-width: 500px; }
+    .hero-actions { display: flex; gap: .875rem; flex-wrap: wrap; }
+    .btn-hero-primary {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: linear-gradient(135deg, #10B981, #059669); color: #fff;
+      padding: .9rem 1.85rem; border-radius: var(--radius-md); font-size: .95rem; font-weight: 700;
+      border: none; cursor: pointer;
+    }
+    .btn-hero-ghost {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(255,255,255,0.07); color: #fff;
+      padding: .9rem 1.85rem; border-radius: var(--radius-md); font-size: .95rem; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.25); cursor: pointer;
+      backdrop-filter: blur(8px); transition: all .2s;
+    }
+    .btn-hero-ghost:hover { border-color: #34D399; background: rgba(52, 211, 153, 0.14); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+      margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid rgba(52, 211, 153, 0.2);
+    }
+    .hero-stat-pill {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: var(--radius-lg); padding: .875rem 1rem; backdrop-filter: blur(10px);
+    }
+    .hero-stat-num { font-family: var(--font-heading); font-weight: 800; font-size: 1.65rem; color: #34D399; line-height: 1.1; }
+    .hero-stat-label { font-size: .75rem; color: rgba(236, 253, 245, 0.72); margin-top: .25rem; }
+
+    /* ── 3D Stage & Floating HUD Cards ── */
+    .hero-3d-stage {
+      position: relative; height: 470px; display: flex; align-items: center; justify-content: center;
+      perspective: 1200px;
+    }
+    #hero3DCanvas {
+      width: 100%; height: 100%; cursor: grab;
+      filter: drop-shadow(0 25px 50px rgba(16, 185, 129, 0.35));
+    }
+    #hero3DCanvas:active { cursor: grabbing; }
+
+    .hud-float-card {
+      position: absolute; z-index: 5;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      border-radius: var(--radius-lg);
+      padding: .75rem 1rem;
+      color: #fff;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex; align-items: center; gap: .75rem;
+      pointer-events: auto;
+    }
+    .hud-top-left { top: 18px; left: -10px; animation-delay: 0s; }
+    .hud-bottom-right { bottom: 26px; right: -10px; animation-delay: -2.2s; }
+    .hud-bottom-left { bottom: 60px; left: 8px; animation-delay: -4s; }
+    .hud-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hud-drag-hint {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      font-size: .7rem; color: rgba(167, 243, 208, 0.65); letter-spacing: .04em;
+      display: flex; align-items: center; gap: .35rem; pointer-events: none;
+    }
+
+    /* ── Floating 3D Impact Strip ── */
+    .impact-wrap { margin-top: -3.75rem; position: relative; z-index: 10; padding: 0; }
+    .impact-bar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 24px 48px -12px rgba(6, 78, 59, 0.18), 0 0 0 1px rgba(5, 150, 105, 0.08);
+      padding: 2rem 1.5rem;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; text-align: center;
+    }
+    .impact-item { position: relative; padding: .5rem; border-radius: var(--radius-lg); transition: transform .2s; }
+    .impact-item:hover { transform: translateY(-4px); }
+    .impact-num {
+      font-family: var(--font-heading); font-weight: 800; font-size: 2.25rem;
+      background: linear-gradient(135deg, #064E3B, #059669);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .impact-label { font-size: .8125rem; font-weight: 600; color: var(--color-text-muted); margin-top: .25rem; }
+
+    /* ── How It Works (3D Step Cards) ── */
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-top: 3rem; }
+    .step-card {
+      background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-xl);
+      padding: 2rem 1.5rem; text-align: center;
+    }
+    .step-num {
+      width: 56px; height: 56px; border-radius: 18px;
+      background: linear-gradient(135deg, #10B981, #047857); color: #fff;
+      font-family: var(--font-heading); font-weight: 800; font-size: 1.25rem;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem;
+      box-shadow: 0 10px 20px -5px rgba(5, 150, 105, 0.45), inset 0 2px 4px rgba(255,255,255,0.35);
+      transform: translateZ(20px);
+    }
+    .step-title { font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; margin-bottom: .5rem; }
+    .step-desc { font-size: .875rem; color: var(--color-text-secondary); line-height: 1.65; margin: 0; }
+
+    /* ── Waste Categories (3D Depth Cards) ── */
+    .categories-section {
+      background:
+        radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(101, 163, 13, 0.06) 0%, transparent 40%),
+        #F1F5F9;
+    }
+    .categories-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-top: 3rem; }
+    .cat-card {
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.9);
+      border-radius: var(--radius-xl); padding: 1.75rem 1.25rem; text-align: center;
+    }
+    .cat-icon {
+      width: 60px; height: 60px; border-radius: 18px; margin: 0 auto 1rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.1), inset 0 2px 2px rgba(255,255,255,0.7);
+      transform: translateZ(16px);
+    }
+    .cat-name { font-family: var(--font-heading); font-weight: 700; font-size: 1rem; margin-bottom: .375rem; }
+    .cat-desc { font-size: .8125rem; color: var(--color-text-secondary); line-height: 1.55; margin: 0; }
+
+    /* ── Why Choose ── */
+    .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 3rem; }
+    .why-card {
+      background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-xl);
+      padding: 1.75rem;
+    }
+    .why-icon {
+      width: 48px; height: 48px; background: linear-gradient(135deg, #ECFDF5, #D1FAE5);
+      border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.125rem; color: var(--color-primary);
+      box-shadow: 0 6px 14px -3px rgba(5, 150, 105, 0.18);
+    }
+    .why-title { font-family: var(--font-heading); font-weight: 700; font-size: 1rem; margin-bottom: .5rem; }
+    .why-desc { font-size: .875rem; color: var(--color-text-secondary); line-height: 1.65; margin: 0; }
+
+    /* ── SDG 11 ── */
+    .sdg-section {
+      background: linear-gradient(135deg, #ECFDF5 0%, #F7FEE7 100%);
+      border-top: 1px solid rgba(5, 150, 105, 0.1);
+      border-bottom: 1px solid rgba(5, 150, 105, 0.1);
+    }
+    .sdg-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+    .sdg-badge { display: inline-flex; align-items: center; gap: .625rem; background: var(--color-primary); color: #fff; padding: .5rem 1rem; border-radius: var(--radius-md); font-size: .8125rem; font-weight: 600; margin-bottom: 1.25rem; box-shadow: 0 6px 16px rgba(5, 150, 105, 0.3); }
+    .sdg-title { font-family: var(--font-heading); font-weight: 800; font-size: 1.85rem; margin: 0 0 1rem; }
+    .sdg-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .75rem; }
+    .sdg-list li { display: flex; align-items: flex-start; gap: .625rem; font-size: .9375rem; color: var(--color-text-secondary); }
+    .sdg-list li i { color: var(--color-primary); margin-top: .15rem; flex-shrink: 0; }
+    .sdg-visual-cards { display: flex; flex-direction: column; gap: 1rem; }
+    .sdg-vc { background: #fff; border: 1px solid rgba(5, 150, 105, 0.14); border-radius: var(--radius-xl); padding: 1.125rem 1.35rem; display: flex; align-items: center; gap: 1rem; }
+    .sdg-vc-icon { width: 46px; height: 46px; border-radius: 12px; background: var(--color-primary-soft); display: flex; align-items: center; justify-content: center; color: var(--color-primary); flex-shrink: 0; }
+    .sdg-vc-num { font-family: var(--font-heading); font-weight: 800; font-size: 1.35rem; color: var(--color-primary); }
+
+    /* ── CTA Banner ── */
+    .cta-section {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.25), transparent 60%), #022c22;
+      color: #fff; padding: 5.5rem 0; text-align: center;
+    }
+    .cta-title { font-family: var(--font-heading); font-weight: 800; font-size: clamp(1.65rem, 3.2vw, 2.5rem); margin: 0 0 1rem; color: #fff; }
+    .cta-desc { font-size: 1.05rem; opacity: .8; max-width: 500px; margin: 0 auto 2.25rem; }
+    .btn-cta-primary { display: inline-flex; align-items: center; gap: .5rem; background: linear-gradient(135deg, #10B981, #059669); color: #fff; padding: .95rem 2.15rem; border-radius: var(--radius-md); font-size: 1rem; font-weight: 700; border: none; cursor: pointer; }
+    .btn-cta-ghost { display: inline-flex; align-items: center; gap: .5rem; background: rgba(255,255,255,0.08); color: #fff; padding: .95rem 2.15rem; border-radius: var(--radius-md); font-size: 1rem; font-weight: 600; border: 1px solid rgba(255,255,255,.3); cursor: pointer; transition: all .2s; }
+    .btn-cta-ghost:hover { border-color: #34D399; background: rgba(52, 211, 153, 0.14); }
+
+    /* ── Footer ── */
+    .footer { background: #0B1120; color: rgba(255,255,255,.75); padding: 3.5rem 0 2rem; border-top: 1px solid rgba(255,255,255,0.08); }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2.5rem; margin-bottom: 2.5rem; }
+    .footer-brand-name { font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; color: #34D399; margin-bottom: .5rem; }
+    .footer-brand-desc { font-size: .875rem; line-height: 1.6; opacity: .7; }
+    .footer-col h4 { font-family: var(--font-heading); font-weight: 700; font-size: .875rem; color: #fff; margin: 0 0 1rem; }
+    .footer-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+    .footer-links a { font-size: .875rem; opacity: .7; transition: opacity .15s; }
+    .footer-links a:hover { opacity: 1; color: #34D399; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,.1); padding-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; font-size: .8125rem; opacity: .65; }
+    .sdg-pill { display: inline-flex; align-items: center; gap: .375rem; background: rgba(16,185,129,.18); color: #34D399; padding: .25rem .75rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+
+    /* ── Section headers ── */
+    .section-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-primary); margin-bottom: .5rem; }
+    .section-title { font-family: var(--font-heading); font-weight: 800; font-size: clamp(1.65rem, 3vw, 2.25rem); margin: 0 0 1rem; }
+    .section-desc { font-size: 1rem; color: var(--color-text-secondary); max-width: 560px; line-height: 1.7; }
+    .section-header { margin-bottom: 1rem; }
+    .section-header.center { text-align: center; }
+    .section-header.center .section-desc { margin: 0 auto; }
+
+    /* ── Flash ── */
+    .flash-container { max-width: 100%; padding: .75rem 1.5rem 0; position: relative; z-index: 101; }
+    .flash { display: flex; align-items: center; gap: .625rem; padding: .75rem 1rem; border-radius: var(--radius-md); font-size: .875rem; margin-bottom: .5rem; }
+    .flash-success { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+    .flash-error, .flash-danger { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+    .flash-dismiss { margin-left: auto; background: none; border: none; cursor: pointer; opacity: .6; }
+
+    @media (max-width: 1024px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-3d-stage { height: 380px; }
+      .impact-bar { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid, .categories-grid { grid-template-columns: repeat(2, 1fr); }
+      .why-grid { grid-template-columns: repeat(2, 1fr); }
+      .sdg-inner { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .navbar-links { display: none; }
+      .nav-toggle { display: flex; }
+      .hud-float-card { display: none; }
+      .hero-stats { grid-template-columns: 1fr; }
+      .impact-bar, .steps-grid, .categories-grid, .why-grid, .footer-grid { grid-template-columns: 1fr; }
+      .footer-bottom { flex-direction: column; gap: .5rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Flash Messages -->
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        <i data-lucide="{{ 'check-circle' if category == 'success' else 'alert-circle' }}" width="16" height="16"></i>
+        <span>{{ message }}</span>
+        <button class="flash-dismiss" onclick="this.parentElement.remove()"><i data-lucide="x" width="14" height="14"></i></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- ───────────────── NAVBAR ───────────────── -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="{{ url_for('public.index') }}">
+      <svg class="navbar-logo" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="9" fill="#10B981"/>
+        <path d="M18 8a10 10 0 100 20A10 10 0 0018 8zm-2 2.05v6.7l-5-4.985A7.97 7.97 0 0116 10.05zm-6.414 3.164l5.657 5.657H9.05A7.95 7.95 0 019.586 13.214zM9.05 18h6.7l-4.985 4.985A7.97 7.97 0 019.05 18zm2.715 6.414L16.75 19.42v6.945A7.97 7.97 0 0111.765 24.414zM18 25.95v-6.7l4.985 4.985A7.97 7.97 0 0118 25.95zm6.414-3.164l-5.657-5.657h6.193A7.97 7.97 0 0124.414 22.786zM26.95 18h-6.7l4.985-4.985A7.97 7.97 0 0126.95 18zm-3.165-6.414L18.8 16.57V9.05a7.97 7.97 0 014.985 2.536z" fill="white"/>
+      </svg>
+      <span class="navbar-name">EcoTrack</span>
+    </a>
+
+    <div class="navbar-links">
+      <a href="#how-it-works">How It Works</a>
+      <a href="#categories">Waste Guide</a>
+      <a href="#why-ecotrack">Why EcoTrack</a>
+      <a href="{{ url_for('public.segregation_guide') }}">Segregation Guide</a>
+    </div>
+
+    <div class="navbar-cta">
+      <a href="{{ url_for('auth.login') }}" class="btn-nav btn-nav-ghost">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="btn-nav btn-nav-primary">Get Started</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu">
+      <i data-lucide="menu" width="22" height="22"></i>
+    </button>
+  </div>
+</nav>
+
+<!-- ───────────────── 3D WEBGL HERO ───────────────── -->
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <i data-lucide="sparkles" width="14" height="14"></i>
+          SDG 11 · Smart 3D Urban Waste Ecosystem
+        </div>
+        <h1 class="hero-title">
+          Smarter Waste Management<br/><span>for a Cleaner Tomorrow</span>
+        </h1>
+        <p class="hero-desc">
+          Schedule intelligent doorstep pickups, track collection staff in real time via QR verification, and earn Eco Points as you build a zero-waste city.
+        </p>
+        <div class="hero-actions">
+          <a href="{{ url_for('auth.register') }}" class="btn-hero-primary btn-3d">
+            <i data-lucide="calendar-plus" width="18" height="18"></i>
+            Schedule a Pickup
+          </a>
+          <a href="#how-it-works" class="btn-hero-ghost">
+            <i data-lucide="compass" width="18" height="18"></i>
+            Explore EcoTrack
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat-pill">
+            <div class="hero-stat-num">{{ stats.total_requests if stats else '0' }}+</div>
+            <div class="hero-stat-label">Collection Requests</div>
+          </div>
+          <div class="hero-stat-pill">
+            <div class="hero-stat-num">{{ stats.total_citizens if stats else '0' }}+</div>
+            <div class="hero-stat-label">Registered Citizens</div>
+          </div>
+          <div class="hero-stat-pill">
+            <div class="hero-stat-num">{{ stats.total_completed if stats else '0' }}+</div>
+            <div class="hero-stat-label">Successful Pickups</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Globe Stage -->
+      <div class="hero-3d-stage">
+        <div id="hero3DCanvas" aria-label="Interactive 3D EcoTrack Planet"></div>
+
+        <!-- Floating 3D Glass HUD Cards -->
+        <div class="hud-float-card hud-top-left float-3d card-3d">
+          <div class="hud-icon" style="background:rgba(16,185,129,0.22);color:#34D399;">
+            <i data-lucide="recycle" width="18" height="18"></i>
+          </div>
+          <div>
+            <div style="font-size:.8125rem;font-weight:700;">{{ stats.total_waste_kg if stats else '0' }} kg Recycled</div>
+            <div style="font-size:.7rem;color:#A7F3D0;">Live Platform Total</div>
+          </div>
+        </div>
+
+        <div class="hud-float-card hud-bottom-left float-3d card-3d">
+          <div class="hud-icon" style="background:rgba(251,191,36,0.2);color:#FBBF24;">
+            <i data-lucide="qr-code" width="18" height="18"></i>
+          </div>
+          <div>
+            <div style="font-size:.8125rem;font-weight:700;">QR Verified Pickups</div>
+            <div style="font-size:.7rem;color:#FDE68A;">{{ stats.pending_requests if stats else '0' }} Pending Dispatch</div>
+          </div>
+        </div>
+
+        <div class="hud-float-card hud-bottom-right float-3d card-3d">
+          <div class="hud-icon" style="background:rgba(56,189,248,0.2);color:#38BDF8;">
+            <i data-lucide="truck" width="18" height="18"></i>
+          </div>
+          <div>
+            <div style="font-size:.8125rem;font-weight:700;">{{ stats.active_staff if stats else '0' }} Active Staff</div>
+            <div style="font-size:.7rem;color:#BAE6FD;">Real-Time Fleet</div>
+          </div>
+        </div>
+
+        <div class="hud-drag-hint">
+          <i data-lucide="mouse-pointer-click" width="12" height="12"></i> Drag or move cursor to rotate 3D globe
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── FLOATING 3D IMPACT STATS ───────────────── -->
+<section class="impact-wrap">
+  <div class="container">
+    <div class="impact-bar reveal-3d">
+      <div class="impact-item">
+        <div class="impact-num">{{ stats.total_requests if stats else '50' }}+</div>
+        <div class="impact-label">Total Collection Requests</div>
+      </div>
+      <div class="impact-item">
+        <div class="impact-num">{{ stats.total_waste_kg if stats else '1200' }} kg</div>
+        <div class="impact-label">Total Waste Collected</div>
+      </div>
+      <div class="impact-item">
+        <div class="impact-num">{{ stats.total_citizens if stats else '25' }}+</div>
+        <div class="impact-label">Registered Citizens</div>
+      </div>
+      <div class="impact-item">
+        <div class="impact-num">{{ stats.total_completed if stats else '30' }}+</div>
+        <div class="impact-label">Successful Pickups</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── HOW IT WORKS ───────────────── -->
+<section id="how-it-works">
+  <div class="container">
+    <div class="section-header center reveal-3d">
+      <div class="section-eyebrow">Workflow</div>
+      <h2 class="section-title">How EcoTrack Works</h2>
+      <p class="section-desc">A seamless four-step 3D-tracked process to request, dispatch, verify, and reward waste collection.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card card-3d reveal-3d">
+        <div class="step-num">1</div>
+        <div class="step-title">Register &amp; Login</div>
+        <p class="step-desc">Create your free citizen account with your address and locality details to get started.</p>
+      </div>
+      <div class="step-card card-3d reveal-3d">
+        <div class="step-num">2</div>
+        <div class="step-title">Submit Request</div>
+        <p class="step-desc">Select waste category, describe the waste, and choose your preferred pickup date and time slot.</p>
+      </div>
+      <div class="step-card card-3d reveal-3d">
+        <div class="step-num">3</div>
+        <div class="step-title">Staff Collection</div>
+        <p class="step-desc">Admin assigns a trained staff member who scans your pickup QR code with real-time updates.</p>
+      </div>
+      <div class="step-card card-3d reveal-3d">
+        <div class="step-num">4</div>
+        <div class="step-title">Earn Eco Points</div>
+        <p class="step-desc">Get rewarded with Eco Points for every successful collection and climb the community leaderboard!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── WASTE CATEGORIES ───────────────── -->
+<section id="categories" class="categories-section">
+  <div class="container">
+    <div class="section-header center reveal-3d">
+      <div class="section-eyebrow">Categories</div>
+      <h2 class="section-title">What We Collect</h2>
+      <p class="section-desc">EcoTrack handles all major waste categories with specialized collection and sustainable disposal.</p>
+    </div>
+    <div class="categories-grid">
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#FEE2E2,#FECACA);"><i data-lucide="home" width="24" height="24" style="color:#B91C1C;"></i></div>
+        <div class="cat-name">Household Waste</div>
+        <p class="cat-desc">General household waste including packaging and everyday items.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#DBEAFE,#BFDBFE);"><i data-lucide="droplets" width="24" height="24" style="color:#1E40AF;"></i></div>
+        <div class="cat-name">Plastic Waste</div>
+        <p class="cat-desc">PET bottles, containers, bags, and other plastic materials for recycling.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#DCFCE7,#BBF7D0);"><i data-lucide="leaf" width="24" height="24" style="color:#15803D;"></i></div>
+        <div class="cat-name">Organic Waste</div>
+        <p class="cat-desc">Food scraps, garden waste, and biodegradable materials for composting.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#EDE9FE,#DDD6FE);"><i data-lucide="monitor" width="24" height="24" style="color:#5B21B6;"></i></div>
+        <div class="cat-name">E-Waste</div>
+        <p class="cat-desc">Computers, phones, batteries, and electronic devices — safely disposed.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);"><i data-lucide="file-text" width="24" height="24" style="color:#92400E;"></i></div>
+        <div class="cat-name">Paper Waste</div>
+        <p class="cat-desc">Newspapers, cardboard, books, and paper documents for recycling.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#E0F2FE,#BAE6FD);"><i data-lucide="wine" width="24" height="24" style="color:#0369A1;"></i></div>
+        <div class="cat-name">Glass Waste</div>
+        <p class="cat-desc">Bottles, jars, and glass containers for safe recycling and reuse.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#FCE7F3,#FBCFE8);"><i data-lucide="hard-hat" width="24" height="24" style="color:#9D174D;"></i></div>
+        <div class="cat-name">Construction Waste</div>
+        <p class="cat-desc">Rubble, concrete, wood, and construction debris after renovation work.</p>
+      </div>
+      <div class="cat-card card-3d reveal-3d">
+        <div class="cat-icon" style="background:linear-gradient(135deg,#F3F4F6,#E5E7EB);"><i data-lucide="box" width="24" height="24" style="color:#374151;"></i></div>
+        <div class="cat-name">Other Waste</div>
+        <p class="cat-desc">Special or mixed waste categories not covered above — just describe it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── WHY ECOTRACK ───────────────── -->
+<section id="why-ecotrack">
+  <div class="container">
+    <div class="section-header center reveal-3d">
+      <div class="section-eyebrow">Platform Capabilities</div>
+      <h2 class="section-title">Why Choose EcoTrack?</h2>
+      <p class="section-desc">A complete ecosystem built for modern, smart waste management.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="shield-check" width="22" height="22"></i></div>
+        <div class="why-title">Secure &amp; Role-Based Access</div>
+        <p class="why-desc">Citizen, Admin, and Staff panels with strict access control. Your data is always protected.</p>
+      </div>
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="activity" width="22" height="22"></i></div>
+        <div class="why-title">Real-Time Request Tracking</div>
+        <p class="why-desc">Follow your pickup from submission to completion with a visual status timeline and QR verification.</p>
+      </div>
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="bar-chart-3" width="22" height="22"></i></div>
+        <div class="why-title">Data-Driven Analytics</div>
+        <p class="why-desc">Admin dashboard with live charts — monthly trends, category distribution, and CSV reporting.</p>
+      </div>
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="star" width="22" height="22"></i></div>
+        <div class="why-title">Eco Points Rewards</div>
+        <p class="why-desc">Citizens earn points for every successful collection. Leaderboards encourage community participation.</p>
+      </div>
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="smartphone" width="22" height="22"></i></div>
+        <div class="why-title">Mobile Responsive</div>
+        <p class="why-desc">Fully responsive 3D glassmorphic design that works across desktop, tablet, and mobile devices.</p>
+      </div>
+      <div class="why-card card-3d reveal-3d">
+        <div class="why-icon"><i data-lucide="container" width="22" height="22"></i></div>
+        <div class="why-title">Docker &amp; Cloud-Ready</div>
+        <p class="why-desc">Containerized with Docker Compose and CI/CD pipeline — ready for cloud deployment anytime.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── SDG 11 ───────────────── -->
+<section class="sdg-section">
+  <div class="container">
+    <div class="sdg-inner">
+      <div class="reveal-3d">
+        <span class="sdg-badge"><i data-lucide="globe-2" width="16" height="16"></i> UN SDG 11</span>
+        <h2 class="sdg-title">Aligned with Sustainable Cities &amp; Communities</h2>
+        <p style="color:var(--color-text-secondary);margin-bottom:1.5rem;line-height:1.7;">EcoTrack directly supports United Nations Sustainable Development Goal 11 — making cities inclusive, safe, resilient, and sustainable.</p>
+        <ul class="sdg-list">
+          <li><i data-lucide="check-circle" width="18" height="18"></i>Reduces illegal dumping through organized collection scheduling</li>
+          <li><i data-lucide="check-circle" width="18" height="18"></i>Promotes waste segregation and responsible disposal</li>
+          <li><i data-lucide="check-circle" width="18" height="18"></i>Educates citizens on recycling and sustainability</li>
+          <li><i data-lucide="check-circle" width="18" height="18"></i>Creates accountable workflows for collection staff</li>
+          <li><i data-lucide="check-circle" width="18" height="18"></i>Enables data-driven urban waste management decisions</li>
+        </ul>
+      </div>
+      <div class="sdg-visual-cards">
+        <div class="sdg-vc card-3d reveal-3d">
+          <div class="sdg-vc-icon"><i data-lucide="recycle" width="22" height="22"></i></div>
+          <div><div class="sdg-vc-num">{{ stats.total_waste_kg if stats else '1200' }} kg</div><div style="font-size:.8125rem;color:var(--color-text-muted);">Total Waste Collected &amp; Processed</div></div>
+        </div>
+        <div class="sdg-vc card-3d reveal-3d">
+          <div class="sdg-vc-icon"><i data-lucide="users" width="22" height="22"></i></div>
+          <div><div class="sdg-vc-num">{{ stats.total_citizens if stats else '25' }}+</div><div style="font-size:.8125rem;color:var(--color-text-muted);">Citizen Accounts Engaged</div></div>
+        </div>
+        <div class="sdg-vc card-3d reveal-3d">
+          <div class="sdg-vc-icon"><i data-lucide="check-square" width="22" height="22"></i></div>
+          <div><div class="sdg-vc-num">{{ stats.total_completed if stats else '30' }}+</div><div style="font-size:.8125rem;color:var(--color-text-muted);">Successful Collections</div></div>
+        </div>
+        <div class="sdg-vc card-3d reveal-3d" style="background:linear-gradient(135deg,#ECFDF5,#D1FAE5);">
+          <div class="sdg-vc-icon" style="background:#fff;"><i data-lucide="award" width="22" height="22"></i></div>
+          <div><div class="sdg-vc-num" style="color:var(--color-primary);">SDG 11</div><div style="font-size:.8125rem;color:var(--color-text-secondary);">Sustainable Cities &amp; Communities</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── CTA BANNER ───────────────── -->
+<section class="cta-section">
+  <div class="container reveal-3d">
+    <h2 class="cta-title">Ready to Build a Greener Community?</h2>
+    <p class="cta-desc">Join responsible citizens making their neighborhoods cleaner, one pickup at a time.</p>
+    <div style="display:flex;gap:.875rem;justify-content:center;flex-wrap:wrap;">
+      <a href="{{ url_for('auth.register') }}" class="btn-cta-primary btn-3d">
+        <i data-lucide="user-plus" width="18" height="18"></i>
+        Create Free Account
+      </a>
+      <a href="{{ url_for('auth.login') }}" class="btn-cta-ghost">
+        <i data-lucide="log-in" width="18" height="18"></i>
+        Sign In
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────── FOOTER ───────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-brand-name">EcoTrack</div>
+        <p class="footer-brand-desc">Smart Waste Collection &amp; Management Platform. Track Waste. Build a Greener Future.</p>
+        <div style="margin-top:1rem;">
+          <span class="sdg-pill"><i data-lucide="globe-2" width="12" height="12"></i> SDG 11 Aligned</span>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul class="footer-links">
+          <li><a href="{{ url_for('auth.register') }}" style="color:inherit;">Register as Citizen</a></li>
+          <li><a href="{{ url_for('auth.login') }}" style="color:inherit;">Sign In</a></li>
+          <li><a href="{{ url_for('public.segregation_guide') }}" style="color:inherit;">Segregation Guide</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Learn</h4>
+        <ul class="footer-links">
+          <li><a href="#how-it-works" style="color:inherit;">How It Works</a></li>
+          <li><a href="#categories" style="color:inherit;">Waste Categories</a></li>
+          <li><a href="#why-ecotrack" style="color:inherit;">Why EcoTrack</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <ul class="footer-links">
+          <li><a href="https://github.com" target="_blank" rel="noopener" style="color:inherit;">GitHub Repository</a></li>
+          <li><a href="#" style="color:inherit;">DevOps Mini Project</a></li>
+          <li><a href="#" style="color:inherit;">SDG 11 Documentation</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 EcoTrack. Built for SDG 11 – Sustainable Cities &amp; Communities.</span>
+      <span>Flask · MySQL · Docker · GitHub Actions</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/eco3d.js') }}"></script>
+<script>
+  lucide.createIcons();
+  if (window.EcoTrack3D) {
+    window.EcoTrack3D.initHeroScene('hero3DCanvas');
+  }
+</script>
+</body>
+</html>

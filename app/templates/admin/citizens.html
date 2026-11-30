@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Citizens{% endblock %}
+{% block topbar_title %}Citizen Management{% endblock %}
+{% block notif_link %}#{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('admin.staff_list') }}"><i data-lucide="users" width="16" height="16"></i> Staff</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Overview</div>
+<a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<div class="sidebar-section-label">Management</div>
+<a href="{{ url_for('admin.requests_list') }}" class="sidebar-link"><i data-lucide="list" width="18" height="18"></i> Requests</a>
+<a href="{{ url_for('admin.citizens_list') }}" class="sidebar-link active"><i data-lucide="users" width="18" height="18"></i> Citizens</a>
+<a href="{{ url_for('admin.staff_list') }}" class="sidebar-link"><i data-lucide="hard-hat" width="18" height="18"></i> Staff</a>
+<a href="{{ url_for('admin.complaints_list') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<div class="sidebar-section-label">Analytics</div>
+<a href="{{ url_for('admin.reports') }}" class="sidebar-link"><i data-lucide="bar-chart-3" width="18" height="18"></i> Reports</a>
+<a href="{{ url_for('admin.eco_points_board') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Leaderboard</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Citizens</h1>
+  <p>View and manage registered citizen accounts.</p>
+</div>
+
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1.25rem;">
+  <form method="GET" style="display:flex;gap:.75rem;align-items:center;">
+    <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:200px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);padding:.5rem .875rem;">
+      <i data-lucide="search" width="16" height="16" style="color:var(--color-text-muted);flex-shrink:0;"></i>
+      <input type="text" name="q" value="{{ q or '' }}" placeholder="Search by name or email..." style="border:none;outline:none;font-size:.875rem;width:100%;font-family:var(--font-body);">
+    </div>
+    <button type="submit" style="padding:.5rem 1rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.875rem;font-weight:600;cursor:pointer;">Search</button>
+    {% if q %}<a href="{{ url_for('admin.citizens_list') }}" style="padding:.5rem 1rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;color:var(--color-text);text-decoration:none;">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  {% if citizens %}
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:var(--color-bg);">
+          {% for h in ['Citizen','Email','Phone','Joined','Requests','Status',''] %}
+          <th style="padding:.75rem 1.25rem;text-align:left;font-size:.75rem;font-weight:600;color:var(--color-text-muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;">{{ h }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in citizens %}
+        <tr style="border-top:1px solid var(--color-border);" onmouseover="this.style.background='var(--color-bg)'" onmouseout="this.style.background=''">
+          <td style="padding:.875rem 1.25rem;">
+            <div style="display:flex;align-items:center;gap:.625rem;">
+              <div style="width:36px;height:36px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.875rem;flex-shrink:0;">{{ c.full_name[0].upper() }}</div>
+              <div style="font-weight:600;font-size:.875rem;">{{ c.full_name }}</div>
+            </div>
+          </td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;color:var(--color-text-secondary);">{{ c.email }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;color:var(--color-text-secondary);">{{ c.phone or '—' }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;color:var(--color-text-secondary);">{{ c.created_at.strftime('%d %b %Y') }}</td>
+          <td style="padding:.875rem 1.25rem;font-size:.875rem;font-weight:600;">{{ c.submitted_requests.count() }}</td>
+          <td style="padding:.875rem 1.25rem;">
+            <span style="background:{{ '#DCFCE7' if c.is_active_account else '#FEE2E2' }};color:{{ '#15803D' if c.is_active_account else '#B91C1C' }};font-size:.7rem;font-weight:700;padding:.2rem .625rem;border-radius:999px;">
+              {{ 'Active' if c.is_active_account else 'Inactive' }}
+            </span>
+          </td>
+          <td style="padding:.875rem 1.25rem;"><a href="{{ url_for('admin.citizen_detail', user_id=c.id) }}" style="font-size:.8125rem;color:var(--color-primary);font-weight:600;text-decoration:none;">View →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:3rem;text-align:center;color:var(--color-text-muted);">
+    <i data-lucide="users" width="40" height="40" style="margin-bottom:1rem;color:var(--color-border);"></i>
+    <div>No citizens found.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

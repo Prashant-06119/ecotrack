@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block topbar_title %}Staff Management{% endblock %}
+{% block notif_link %}#{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('admin.staff_list') }}"><i data-lucide="users" width="16" height="16"></i> Staff</a>{% endblock %}
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Overview</div>
+<a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<div class="sidebar-section-label">Management</div>
+<a href="{{ url_for('admin.requests_list') }}" class="sidebar-link"><i data-lucide="list" width="18" height="18"></i> Requests</a>
+<a href="{{ url_for('admin.citizens_list') }}" class="sidebar-link"><i data-lucide="users" width="18" height="18"></i> Citizens</a>
+<a href="{{ url_for('admin.staff_list') }}" class="sidebar-link active"><i data-lucide="hard-hat" width="18" height="18"></i> Staff</a>
+<a href="{{ url_for('admin.complaints_list') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<div class="sidebar-section-label">Analytics</div>
+<a href="{{ url_for('admin.reports') }}" class="sidebar-link"><i data-lucide="bar-chart-3" width="18" height="18"></i> Reports</a>
+<a href="{{ url_for('admin.eco_points_board') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Leaderboard</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Staff Management</h1>
+  <p>Manage collection staff accounts and monitor workloads.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;align-items:start;">
+  <!-- Staff List -->
+  <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);font-family:var(--font-heading);font-weight:700;">Collection Staff ({{ staff_members|length }})</div>
+    {% if staff_members %}
+    <div>
+      {% for s in staff_members %}
+      {% set assigned_count = s.assigned_requests.filter_by(status='assigned').count() %}
+      {% set completed_count = s.assigned_requests.filter_by(status='completed').count() %}
+      <div style="display:flex;align-items:center;gap:1rem;padding:1.125rem 1.5rem;border-bottom:1px solid var(--color-border);">
+        <div style="width:44px;height:44px;border-radius:50%;background:{{ '#059669' if s.is_active_account else '#E5E7EB' }};color:{{ '#fff' if s.is_active_account else '#6B7280' }};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;flex-shrink:0;">{{ s.full_name[0].upper() }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:.9rem;">{{ s.full_name }}</div>
+          <div style="font-size:.75rem;color:var(--color-text-muted);">{{ s.email }}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-family:var(--font-heading);font-weight:800;font-size:1.25rem;color:var(--color-primary);">{{ assigned_count }}</div>
+          <div style="font-size:.7rem;color:var(--color-text-muted);">Active</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-family:var(--font-heading);font-weight:800;font-size:1.25rem;color:#15803D;">{{ completed_count }}</div>
+          <div style="font-size:.7rem;color:var(--color-text-muted);">Done</div>
+        </div>
+        <span style="background:{{ '#DCFCE7' if s.is_active_account else '#FEE2E2' }};color:{{ '#15803D' if s.is_active_account else '#B91C1C' }};font-size:.7rem;font-weight:700;padding:.2rem .625rem;border-radius:999px;">{{ 'Active' if s.is_active_account else 'Inactive' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:3rem;text-align:center;color:var(--color-text-muted);">No staff members yet. Create one using the form.</div>
+    {% endif %}
+  </div>
+
+  <!-- Create Staff -->
+  <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+    <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;">
+      <i data-lucide="user-plus" width="18" height="18" style="color:var(--color-primary);"></i> Create Staff Account
+    </div>
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div style="margin-bottom:.875rem;">
+        <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Full Name *</label>
+        {{ form.full_name(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;", placeholder="Staff Member Name") }}
+        {% for e in form.full_name.errors %}<div style="font-size:.75rem;color:var(--color-danger);">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="margin-bottom:.875rem;">
+        <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Email *</label>
+        {{ form.email(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;", placeholder="staff@ecotrack.org") }}
+        {% for e in form.email.errors %}<div style="font-size:.75rem;color:var(--color-danger);">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="margin-bottom:.875rem;">
+        <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Phone</label>
+        {{ form.phone(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;", placeholder="+91 XXXXX XXXXX") }}
+      </div>
+      <div style="margin-bottom:1.25rem;">
+        <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Password *</label>
+        {{ form.password(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;", type="password", placeholder="Min. 8 characters") }}
+        {% for e in form.password.errors %}<div style="font-size:.75rem;color:var(--color-danger);">{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" style="width:100%;padding:.6875rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.875rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.375rem;">
+        <i data-lucide="user-plus" width="16" height="16"></i> Create Staff
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

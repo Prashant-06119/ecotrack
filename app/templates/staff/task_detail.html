@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Task {{ req.request_code }}{% endblock %}
+{% block topbar_title %}Task Detail{% endblock %}
+{% block notif_link %}{{ url_for('staff.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('staff.history') }}"><i data-lucide="history" width="16" height="16"></i> My History</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Tasks</div>
+<a href="{{ url_for('staff.dashboard') }}" class="sidebar-link active"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('staff.history') }}" class="sidebar-link"><i data-lucide="history" width="18" height="18"></i> Completed Pickups</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('staff.notifications') }}" class="sidebar-link"><i data-lucide="bell" width="18" height="18"></i> Notifications</a>
+<a href="{{ url_for('public.segregation_guide') }}" class="sidebar-link"><i data-lucide="book-open" width="18" height="18"></i> Waste Guide</a>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set sc={'assigned':'#DBEAFE::#1E40AF','in_progress':'#EDE9FE::#5B21B6','completed':'#DCFCE7::#15803D'} %}
+{% set colors=sc.get(req.status,'#DBEAFE::#1E40AF').split('::') %}
+
+<div style="margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:var(--color-text-muted);">
+  <a href="{{ url_for('staff.dashboard') }}" style="color:var(--color-primary);text-decoration:none;display:flex;align-items:center;gap:.25rem;"><i data-lucide="arrow-left" width="14" height="14"></i> My Tasks</a>
+  <span>/</span><span>{{ req.request_code }}</span>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;align-items:start;">
+  <!-- Task Details -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.75rem;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:.8125rem;color:var(--color-text-muted);margin-bottom:.25rem;">{{ req.request_code }}</div>
+          <h2 style="font-family:var(--font-heading);font-weight:800;font-size:1.25rem;margin:0;">{{ req.waste_category.replace('_',' ').title() }} Pickup</h2>
+        </div>
+        <span style="background:{{ colors[0] }};color:{{ colors[1] }};font-size:.8125rem;font-weight:700;padding:.375rem .875rem;border-radius:999px;">{{ req.status.replace('_',' ').title() }}</span>
+      </div>
+
+      <!-- Key Info Grid -->
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.25rem;">
+        <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:1rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;color:var(--color-text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:.375rem;">Collection Address</div>
+          <div style="font-weight:700;font-size:.9rem;">{{ req.collection_address }}</div>
+          <div style="font-size:.8125rem;color:var(--color-text-secondary);">{{ req.area }}</div>
+        </div>
+        <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:1rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;color:var(--color-text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:.375rem;">Schedule</div>
+          <div style="font-weight:700;font-size:.9rem;">{{ req.preferred_date.strftime('%A, %d %B %Y') }}</div>
+          <div style="font-size:.8125rem;color:var(--color-text-secondary);">{{ req.time_slot.replace('_',' ').title() }}</div>
+        </div>
+        <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:1rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;color:var(--color-text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:.375rem;">Waste Quantity</div>
+          <div style="font-weight:700;font-size:1.25rem;color:var(--color-primary);">{{ req.quantity_kg }} kg</div>
+        </div>
+        <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:1rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;color:var(--color-text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:.375rem;">Citizen Contact</div>
+          <div style="font-weight:700;font-size:.9rem;">{{ req.citizen.full_name }}</div>
+          <div style="font-size:.8125rem;color:var(--color-text-secondary);">{{ req.citizen.phone or 'No phone on file' }}</div>
+        </div>
+      </div>
+
+      {% if req.description %}
+      <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem;">
+        <div style="font-size:.7rem;text-transform:uppercase;color:var(--color-text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:.375rem;">Waste Description</div>
+        <div style="font-size:.875rem;">{{ req.description }}</div>
+      </div>
+      {% endif %}
+
+      {% if req.additional_instructions %}
+      <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:var(--radius-md);padding:1rem;display:flex;gap:.625rem;">
+        <i data-lucide="alert-triangle" width="18" height="18" style="color:#92400E;flex-shrink:0;margin-top:.1rem;"></i>
+        <div>
+          <div style="font-size:.7rem;text-transform:uppercase;color:#92400E;font-weight:700;margin-bottom:.25rem;">Special Instructions</div>
+          <div style="font-size:.875rem;color:#92400E;">{{ req.additional_instructions }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Live Truck Tracking -->
+    {% if req.status in ('assigned', 'in_progress') %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem;">
+        <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;display:flex;align-items:center;gap:.5rem;">
+          <i data-lucide="navigation" width="18" height="18" style="color:var(--color-primary);"></i> Live Truck Tracking
+        </div>
+        <span id="taskGpsStatus" class="gps-status-pill is-idle">GPS Idle</span>
+      </div>
+      <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:.75rem 1rem;font-size:.8125rem;margin-bottom:.875rem;">
+        <div style="color:var(--color-text-muted);font-size:.7rem;text-transform:uppercase;font-weight:700;margin-bottom:.2rem;">Live Coordinates</div>
+        <div id="taskGpsCoords" style="font-family:var(--font-mono);font-weight:600;">Waiting to start...</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:.625rem;margin-bottom:.875rem;">
+        <button type="button" id="taskStartGpsBtn" class="gps-btn-touch" style="flex:1;background:var(--color-primary);color:#fff;">
+          <i data-lucide="navigation" width="16" height="16"></i> Start Pickup &amp; Enable GPS
+        </button>
+        <button type="button" id="taskCompleteGpsBtn" class="gps-btn-touch" style="flex:1;background:#15803D;color:#fff;">
+          <i data-lucide="check-circle-2" width="16" height="16"></i> Complete Pickup
+        </button>
+      </div>
+      <div id="taskGpsError" class="gps-error-banner" role="alert"></div>
+      <div id="taskGpsMap" class="gps-map-box" style="height:240px;margin-top:.875rem;" aria-label="Task truck GPS map"></div>
+    </div>
+    {% endif %}
+
+    <!-- Status Update Form -->
+    {% if req.status != 'completed' %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;">
+        <i data-lucide="refresh-cw" width="18" height="18" style="color:var(--color-primary);"></i> Update Collection Status
+      </div>
+      <form method="POST" action="{{ url_for('staff.task_detail', request_id=req.id) }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div style="margin-bottom:.875rem;">
+          <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">New Status</label>
+          {{ form.status(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;") }}
+        </div>
+        <div style="margin-bottom:1.25rem;">
+          <label style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Completion Notes (optional)</label>
+          {{ form.note(style="width:100%;padding:.6875rem .9375rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;min-height:80px;resize:vertical;", placeholder="Any notes about the collection (issues, partial pickup, etc.)") }}
+        </div>
+        <button type="submit" style="width:100%;padding:.6875rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.9rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;">
+          <i data-lucide="check-circle" width="18" height="18"></i> Update Status
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <div style="background:#DCFCE7;border:1px solid #BBF7D0;border-radius:var(--radius-xl);padding:1.5rem;text-align:center;">
+      <i data-lucide="check-circle-2" width="40" height="40" style="color:#15803D;margin-bottom:.75rem;"></i>
+      <div style="font-family:var(--font-heading);font-weight:800;font-size:1.125rem;color:#15803D;">Pickup Completed!</div>
+      <div style="font-size:.875rem;color:#15803D;opacity:.8;margin-top:.375rem;">This collection was successfully completed.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: QR + History -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+    {% if qr_data_uri %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.25rem;text-align:center;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:.9375rem;margin-bottom:.75rem;">Verification QR</div>
+      <img src="{{ qr_data_uri }}" alt="QR" style="width:160px;height:160px;margin:0 auto;border-radius:var(--radius-md);">
+      <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.5rem;">Scan to verify pickup</div>
+    </div>
+    {% endif %}
+
+    {% if req.updates %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.25rem;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:.9375rem;margin-bottom:1rem;">Status Log</div>
+      <div style="display:flex;flex-direction:column;gap:.625rem;">
+        {% for upd in req.updates|sort(attribute='created_at',reverse=True) %}
+        <div style="display:flex;gap:.625rem;align-items:flex-start;font-size:.8125rem;">
+          <div style="width:7px;height:7px;border-radius:50%;background:var(--color-primary);flex-shrink:0;margin-top:.35rem;"></div>
+          <div>
+            <div style="font-weight:600;">{{ upd.new_status.replace('_',' ').title() }}</div>
+            {% if upd.note %}<div style="color:var(--color-text-secondary);">{{ upd.note }}</div>{% endif %}
+            <div style="color:var(--color-text-muted);font-size:.75rem;">{{ upd.created_at.strftime('%d %b, %I:%M %p') }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if req.status in ('assigned', 'in_progress') %}
+<script src="{{ url_for('static', filename='js/gps_tracking.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tracker = new window.EcoTracking.EcoStaffTracker({
+    requestId: {{ req.id }},
+    statusElId: 'taskGpsStatus',
+    coordsElId: 'taskGpsCoords',
+    errorElId: 'taskGpsError',
+    startBtnId: 'taskStartGpsBtn',
+    completeBtnId: 'taskCompleteGpsBtn',
+    mapElId: 'taskGpsMap',
+    intervalMs: 7000,
+    autoResume: true,
+  });
+  document.getElementById('taskStartGpsBtn').addEventListener('click', () => tracker.start());
+  document.getElementById('taskCompleteGpsBtn').addEventListener('click', () => tracker.stop(true));
+});
+</script>
+{% endif %}
+{% endblock %}

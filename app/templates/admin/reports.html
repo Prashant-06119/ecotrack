@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block topbar_title %}Reports{% endblock %}
+{% block notif_link %}#{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('admin.staff_list') }}"><i data-lucide="users" width="16" height="16"></i> Staff</a>{% endblock %}
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Overview</div>
+<a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<div class="sidebar-section-label">Management</div>
+<a href="{{ url_for('admin.requests_list') }}" class="sidebar-link"><i data-lucide="list" width="18" height="18"></i> Requests</a>
+<a href="{{ url_for('admin.citizens_list') }}" class="sidebar-link"><i data-lucide="users" width="18" height="18"></i> Citizens</a>
+<a href="{{ url_for('admin.staff_list') }}" class="sidebar-link"><i data-lucide="hard-hat" width="18" height="18"></i> Staff</a>
+<a href="{{ url_for('admin.complaints_list') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<div class="sidebar-section-label">Analytics</div>
+<a href="{{ url_for('admin.reports') }}" class="sidebar-link active"><i data-lucide="bar-chart-3" width="18" height="18"></i> Reports</a>
+<a href="{{ url_for('admin.eco_points_board') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Leaderboard</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <h1>Reports</h1>
+    <p>Detailed waste collection reports by period, category, and area.</p>
+  </div>
+  <a href="{{ url_for('admin.export_csv', period=period, category=category_filter) }}"
+     style="display:inline-flex;align-items:center;gap:.5rem;background:#1E40AF;color:#fff;padding:.6rem 1.25rem;border-radius:var(--radius-md);font-weight:600;font-size:.875rem;text-decoration:none;">
+    <i data-lucide="download" width="16" height="16"></i> Export CSV
+  </a>
+</div>
+
+<!-- Filters -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1.5rem;">
+  <form method="GET" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;">
+    <div>
+      <label style="font-size:.8125rem;font-weight:600;display:block;margin-bottom:.25rem;">Period</label>
+      <select name="period" style="padding:.5rem .875rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;">
+        <option value="daily" {{ 'selected' if period=='daily' }}>Today</option>
+        <option value="weekly" {{ 'selected' if period=='weekly' }}>This Week</option>
+        <option value="monthly" {{ 'selected' if period=='monthly' or not period }}>This Month</option>
+        <option value="all" {{ 'selected' if period=='all' }}>All Time</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size:.8125rem;font-weight:600;display:block;margin-bottom:.25rem;">Category</label>
+      <select name="category" style="padding:.5rem .875rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;">
+        <option value="">All Categories</option>
+        {% for c in ['household','plastic','organic','e_waste','paper','glass','construction','other'] %}
+        <option value="{{ c }}" {{ 'selected' if category_filter==c }}>{{ c.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="align-self:flex-end;">
+      <button type="submit" style="padding:.5rem 1.25rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.875rem;font-weight:600;cursor:pointer;">Generate</button>
+    </div>
+  </form>
+</div>
+
+<!-- Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.5rem;">
+  {% set summary_items = [
+    ('Total Requests', report.total),
+    ('Completed', report.completed),
+    ('Pending', report.pending),
+    ('Waste Collected', report.total_waste_kg|string + ' kg'),
+  ] %}
+  {% for label, val in summary_items %}
+  <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1.25rem;text-align:center;">
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:2rem;color:var(--color-primary);">{{ val }}</div>
+    <div style="font-size:.8125rem;color:var(--color-text-muted);margin-top:.25rem;">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Report Table -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-family:var(--font-heading);font-weight:700;">Request Details — {{ period.title() if period else 'Monthly' }}</div>
+    <div style="font-size:.8125rem;color:var(--color-text-muted);">{{ report.rows|length }} records</div>
+  </div>
+  {% if report.rows %}
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:var(--color-bg);">
+          {% for h in ['Request ID','Citizen','Category','Quantity','Area','Date','Status','Staff'] %}
+          <th style="padding:.75rem 1.25rem;text-align:left;font-size:.7rem;font-weight:600;color:var(--color-text-muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;">{{ h }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        {% set sc={'pending':'#FEF3C7::#92400E','assigned':'#DBEAFE::#1E40AF','in_progress':'#EDE9FE::#5B21B6','completed':'#DCFCE7::#15803D','cancelled':'#F3F4F6::#374151','rejected':'#FEE2E2::#B91C1C'} %}
+        {% set colors=sc.get(row.status,'#F3F4F6::#374151').split('::') %}
+        <tr style="border-top:1px solid var(--color-border);">
+          <td style="padding:.75rem 1.25rem;font-family:var(--font-mono);font-size:.75rem;color:var(--color-text-secondary);">{{ row.request_code }}</td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;font-weight:500;">{{ row.citizen_name }}</td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;">{{ row.category }}</td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;">{{ row.quantity_kg }} kg</td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;color:var(--color-text-secondary);">{{ row.area }}</td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;color:var(--color-text-secondary);">{{ row.date }}</td>
+          <td style="padding:.75rem 1.25rem;"><span style="background:{{ colors[0] }};color:{{ colors[1] }};font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;">{{ row.status.replace('_',' ').title() }}</span></td>
+          <td style="padding:.75rem 1.25rem;font-size:.8125rem;color:var(--color-text-muted);">{{ row.staff or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:3rem;text-align:center;color:var(--color-text-muted);">
+    <i data-lucide="file-x" width="40" height="40" style="margin-bottom:1rem;color:var(--color-border);"></i>
+    <div>No data for the selected period.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

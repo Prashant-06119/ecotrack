@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block topbar_title %}My Tasks{% endblock %}
+{% block notif_link %}{{ url_for('staff.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('staff.history') }}"><i data-lucide="history" width="16" height="16"></i> My History</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Tasks</div>
+<a href="{{ url_for('staff.dashboard') }}" class="sidebar-link active"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('staff.history') }}" class="sidebar-link"><i data-lucide="history" width="18" height="18"></i> Completed Pickups</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('staff.notifications') }}" class="sidebar-link"><i data-lucide="bell" width="18" height="18"></i> Notifications{% if unread_count %}<span class="sidebar-badge">{{ unread_count }}</span>{% endif %}</a>
+<a href="{{ url_for('public.segregation_guide') }}" class="sidebar-link"><i data-lucide="book-open" width="18" height="18"></i> Waste Guide</a>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Welcome, {{ current_user.full_name.split()[0] }}!</h1>
+  <p>Your active collection tasks for today.</p>
+</div>
+
+<!-- Stats -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:2rem;">
+  {% set cards = [
+    ('Active Tasks', active_tasks|length, 'truck', '#1E40AF', '#DBEAFE'),
+    ('Completed', completed_count, 'check-circle-2', '#15803D', '#DCFCE7'),
+    ('Total Assigned', active_tasks|length + completed_count, 'list', '#059669', '#ECFDF5'),
+  ] %}
+  {% for label, val, icon, color, bg in cards %}
+  <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1.25rem;display:flex;align-items:flex-start;gap:.875rem;">
+    <div style="width:44px;height:44px;background:{{ bg }};border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <i data-lucide="{{ icon }}" width="22" height="22" style="color:{{ color }};"></i>
+    </div>
+    <div>
+      <div style="font-family:var(--font-heading);font-weight:800;font-size:1.75rem;line-height:1;">{{ val }}</div>
+      <div style="font-size:.8125rem;color:var(--color-text-muted);margin-top:.2rem;">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Live Truck Tracking -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;margin-bottom:2rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+    <div>
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:.5rem;">
+        <i data-lucide="navigation" width="18" height="18" style="color:var(--color-primary);"></i> Live Truck Tracking
+      </div>
+      <div style="font-size:.8125rem;color:var(--color-text-muted);">Share your real-time smartphone/browser GPS while collecting an assigned pickup.</div>
+    </div>
+    <span id="staffGpsStatus" class="gps-status-pill is-idle">GPS Idle</span>
+  </div>
+
+  {% if active_tasks %}
+  <div style="display:grid;grid-template-columns:1.2fr 1.8fr;gap:1.25rem;align-items:start;" class="fleet-grid">
+    <div style="display:flex;flex-direction:column;gap:.875rem;">
+      <div>
+        <label for="staffTaskSelect" style="display:block;font-size:.8125rem;font-weight:600;margin-bottom:.375rem;">Select Assigned Pickup Task</label>
+        <select id="staffTaskSelect" style="width:100%;min-height:44px;padding:.5rem .75rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;background:#fff;">
+          {% for req in active_tasks %}
+          <option value="{{ req.id }}">{{ req.request_code }} — {{ req.category }} ({{ req.area }}) [{{ req.status.replace('_',' ').title() }}]</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="background:var(--color-bg);border-radius:var(--radius-md);padding:.875rem;font-size:.8125rem;">
+        <div style="color:var(--color-text-muted);font-size:.7rem;text-transform:uppercase;font-weight:700;letter-spacing:.04em;margin-bottom:.25rem;">Live GPS Coordinates</div>
+        <div id="staffGpsCoords" style="font-family:var(--font-mono);color:var(--color-text);font-weight:600;">Waiting to start...</div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:.625rem;">
+        <button type="button" id="staffStartGpsBtn" class="gps-btn-touch" style="flex:1;background:var(--color-primary);color:#fff;">
+          <i data-lucide="navigation" width="16" height="16"></i> Start Pickup &amp; Enable GPS
+        </button>
+        <button type="button" id="staffCompleteGpsBtn" class="gps-btn-touch" style="flex:1;background:#15803D;color:#fff;">
+          <i data-lucide="check-circle-2" width="16" height="16"></i> Complete Pickup
+        </button>
+      </div>
+
+      <div id="staffGpsError" class="gps-error-banner" role="alert"></div>
+    </div>
+
+    <div>
+      <div id="staffGpsMap" class="gps-map-box" style="height:260px;" aria-label="Staff live truck GPS map"></div>
+    </div>
+  </div>
+  {% else %}
+  <div style="padding:1.25rem;background:var(--color-bg);border-radius:var(--radius-md);font-size:.875rem;color:var(--color-text-muted);">
+    GPS tracking is only enabled when you have an active assigned pickup task.
+  </div>
+  {% endif %}
+</div>
+
+<!-- Active Tasks -->
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);">
+    <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;">Active Collection Tasks</div>
+    <div style="font-size:.8125rem;color:var(--color-text-muted);">Tasks assigned and in progress</div>
+  </div>
+  {% if active_tasks %}
+  <div style="display:flex;flex-direction:column;">
+    {% for req in active_tasks %}
+    {% set sc={'assigned':'#DBEAFE::#1E40AF','in_progress':'#EDE9FE::#5B21B6'} %}
+    {% set colors=sc.get(req.status,'#DBEAFE::#1E40AF').split('::') %}
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+      <div style="width:48px;height:48px;background:{{ colors[0] }};border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i data-lucide="truck" width="24" height="24" style="color:{{ colors[1] }};"></i>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:.9375rem;margin-bottom:.2rem;">{{ req.waste_category.replace('_',' ').title() }} Pickup</div>
+        <div style="font-size:.8125rem;color:var(--color-text-secondary);display:flex;gap:1rem;flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:.25rem;"><i data-lucide="map-pin" width="13" height="13"></i> {{ req.area }}, {{ req.collection_address }}</span>
+          <span style="display:flex;align-items:center;gap:.25rem;"><i data-lucide="calendar" width="13" height="13"></i> {{ req.preferred_date.strftime('%d %b %Y') }}</span>
+          <span style="display:flex;align-items:center;gap:.25rem;"><i data-lucide="clock" width="13" height="13"></i> {{ req.time_slot.replace('_',' ').title() }}</span>
+          <span style="display:flex;align-items:center;gap:.25rem;"><i data-lucide="package" width="13" height="13"></i> {{ req.quantity_kg }} kg</span>
+        </div>
+        <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.2rem;">Citizen: {{ req.citizen.full_name }} · {{ req.citizen.phone or 'No phone' }}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;">
+        <span style="background:{{ colors[0] }};color:{{ colors[1] }};font-size:.7rem;font-weight:700;padding:.2rem .625rem;border-radius:999px;">{{ req.status.replace('_',' ').title() }}</span>
+        <a href="{{ url_for('staff.task_detail', request_id=req.id) }}" style="display:inline-flex;align-items:center;gap:.375rem;background:var(--color-primary);color:#fff;padding:.4rem .875rem;border-radius:var(--radius-md);font-size:.8125rem;font-weight:600;text-decoration:none;">
+          Manage <i data-lucide="arrow-right" width="14" height="14"></i>
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="padding:3.5rem;text-align:center;">
+    <i data-lucide="truck" width="40" height="40" style="color:var(--color-border);margin-bottom:1rem;"></i>
+    <div style="font-weight:600;margin-bottom:.375rem;">No active tasks</div>
+    <div style="font-size:.875rem;color:var(--color-text-muted);">You have no assigned tasks right now. Check back later.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gps_tracking.js') }}"></script>
+{% if active_tasks %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const select = document.getElementById('staffTaskSelect');
+  const startBtn = document.getElementById('staffStartGpsBtn');
+  const completeBtn = document.getElementById('staffCompleteGpsBtn');
+  let tracker = null;
+
+  function initTracker(reqId) {
+    if (tracker) tracker.destroy();
+    tracker = new window.EcoTracking.EcoStaffTracker({
+      requestId: Number(reqId),
+      statusElId: 'staffGpsStatus',
+      coordsElId: 'staffGpsCoords',
+      errorElId: 'staffGpsError',
+      startBtnId: 'staffStartGpsBtn',
+      completeBtnId: 'staffCompleteGpsBtn',
+      mapElId: 'staffGpsMap',
+      intervalMs: 7000,
+      autoResume: true,
+    });
+  }
+
+  initTracker(select.value);
+  select.addEventListener('change', () => initTracker(select.value));
+  startBtn.addEventListener('click', () => tracker && tracker.start());
+  completeBtn.addEventListener('click', () => tracker && tracker.stop(true));
+});
+</script>
+{% endif %}
+{% endblock %}

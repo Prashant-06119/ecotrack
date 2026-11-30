@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Request {{ req.request_code }}{% endblock %}
+{% block topbar_title %}Request Detail{% endblock %}
+{% block notif_link %}{{ url_for('citizen.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('citizen.profile') }}"><i data-lucide="user" width="16" height="16"></i> My Profile</a>{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Main</div>
+<a href="{{ url_for('citizen.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('citizen.new_request') }}" class="sidebar-link"><i data-lucide="calendar-plus" width="18" height="18"></i> New Request</a>
+<a href="{{ url_for('citizen.my_requests') }}" class="sidebar-link active"><i data-lucide="list" width="18" height="18"></i> My Requests</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('citizen.complaints') }}" class="sidebar-link"><i data-lucide="message-square-warning" width="18" height="18"></i> Complaints</a>
+<a href="{{ url_for('citizen.eco_points') }}" class="sidebar-link"><i data-lucide="star" width="18" height="18"></i> Eco Points</a>
+<a href="{{ url_for('citizen.notifications') }}" class="sidebar-link"><i data-lucide="bell" width="18" height="18"></i> Notifications</a>
+<div class="sidebar-section-label">Account</div>
+<a href="{{ url_for('citizen.profile') }}" class="sidebar-link"><i data-lucide="user-cog" width="18" height="18"></i> Profile</a>
+<a href="{{ url_for('public.segregation_guide') }}" class="sidebar-link"><i data-lucide="book-open" width="18" height="18"></i> Waste Guide</a>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set sc = {'pending':'#FEF3C7::#92400E','assigned':'#DBEAFE::#1E40AF','in_progress':'#EDE9FE::#5B21B6','completed':'#DCFCE7::#15803D','cancelled':'#F3F4F6::#374151','rejected':'#FEE2E2::#B91C1C'} %}
+{% set colors = sc.get(req.status, '#F3F4F6::#374151').split('::') %}
+
+<div style="margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:var(--color-text-muted);">
+  <a href="{{ url_for('citizen.my_requests') }}" style="color:var(--color-primary);text-decoration:none;display:flex;align-items:center;gap:.25rem;"><i data-lucide="arrow-left" width="14" height="14"></i> My Requests</a>
+  <span>/</span><span>{{ req.request_code }}</span>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;align-items:start;">
+  <!-- Left -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+    <!-- Header Card -->
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:.8125rem;color:var(--color-text-muted);margin-bottom:.25rem;">{{ req.request_code }}</div>
+          <h2 style="font-family:var(--font-heading);font-weight:800;font-size:1.25rem;margin:0 0 .25rem;">{{ req.waste_category.replace('_',' ').title() }} Pickup</h2>
+          <div style="font-size:.875rem;color:var(--color-text-secondary);">Submitted {{ req.created_at.strftime('%d %B %Y at %I:%M %p') }}</div>
+        </div>
+        <span style="background:{{ colors[0] }};color:{{ colors[1] }};font-size:.8125rem;font-weight:700;padding:.375rem .875rem;border-radius:999px;">{{ req.status.replace('_',' ').title() }}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;padding-top:1.25rem;border-top:1px solid var(--color-border);">
+        <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:.25rem;">Quantity</div><div style="font-weight:700;">{{ req.quantity_kg }} kg</div></div>
+        <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:.25rem;">Pickup Date</div><div style="font-weight:700;">{{ req.preferred_date.strftime('%d %b %Y') }}</div></div>
+        <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:.25rem;">Time Slot</div><div style="font-weight:700;">{{ req.time_slot.replace('_',' ').title() }}</div></div>
+      </div>
+    </div>
+
+    <!-- Track My Waste Pickup -->
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem;">
+        <div>
+          <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;display:flex;align-items:center;gap:.5rem;">
+            <i data-lucide="map-pin" width="18" height="18" style="color:var(--color-primary);"></i> Track My Waste Pickup
+          </div>
+          <div id="detailTrackMeta" style="font-size:.8125rem;color:var(--color-text-muted);">Live truck location updates every 7 seconds.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;">
+          <span id="detailTrackStatus" class="gps-status-pill is-idle">Checking...</span>
+          <span id="detailTrackUpdated" style="font-size:.75rem;color:var(--color-text-muted);">—</span>
+        </div>
+      </div>
+      <div id="detailTrackMap" class="gps-map-box" style="height:300px;" aria-label="Pickup tracking map"></div>
+    </div>
+
+    <!-- Tracking Timeline -->
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1.5rem;">Tracking Timeline</div>
+      {% set statuses = ['pending','assigned','in_progress','completed'] %}
+      {% set current_idx = statuses.index(req.status) if req.status in statuses else -1 %}
+      <div style="display:flex;align-items:center;justify-content:space-between;position:relative;">
+        <div style="position:absolute;left:0;right:0;top:20px;height:2px;background:var(--color-border);z-index:0;"></div>
+        {% for step in statuses %}
+        {% set idx = loop.index0 %}
+        {% set done = idx <= current_idx and req.status not in ('cancelled','rejected') %}
+        {% set active = idx == current_idx and req.status not in ('cancelled','rejected') %}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem;z-index:1;flex:1;">
+          <div style="width:40px;height:40px;border-radius:50%;background:{{ '#059669' if done else '#fff' }};border:2px solid {{ '#059669' if done else 'var(--color-border)' }};display:flex;align-items:center;justify-content:center;{{ 'box-shadow:0 0 0 4px rgba(5,150,105,.15);' if active else '' }}">
+            {% if done %}<i data-lucide="check" width="18" height="18" style="color:#fff;"></i>{% else %}<div style="width:10px;height:10px;border-radius:50%;background:var(--color-border);"></div>{% endif %}
+          </div>
+          <div style="font-size:.75rem;font-weight:{{ '700' if done else '500' }};color:{{ '#059669' if done else 'var(--color-text-muted)' }};text-align:center;">{{ step.replace('_',' ').title() }}</div>
+        </div>
+        {% endfor %}
+        {% if req.status == 'cancelled' %}
+        <div style="position:absolute;right:0;top:0;width:40px;height:40px;border-radius:50%;background:#FEE2E2;border:2px solid #DC2626;display:flex;align-items:center;justify-content:center;">
+          <i data-lucide="x" width="18" height="18" style="color:#DC2626;"></i>
+        </div>
+        {% endif %}
+      </div>
+      {% if req.status in ('cancelled','rejected') %}
+      <div style="margin-top:1.25rem;padding:.875rem 1rem;background:#FEE2E2;border-radius:var(--radius-md);font-size:.875rem;color:#B91C1C;">
+        <strong>{{ req.status.title() }}</strong> — This request has been {{ req.status }}.
+        {% if req.admin_notes %} Note: {{ req.admin_notes }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Status History -->
+    {% if req.updates %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.5rem;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1.25rem;">Status History</div>
+      <div style="display:flex;flex-direction:column;gap:.75rem;">
+        {% for upd in req.updates|sort(attribute='created_at',reverse=True) %}
+        <div style="display:flex;gap:1rem;align-items:flex-start;">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary);flex-shrink:0;margin-top:.375rem;"></div>
+          <div>
+            <div style="font-size:.875rem;font-weight:600;">{{ upd.new_status.replace('_',' ').title() }}</div>
+            {% if upd.note %}<div style="font-size:.8125rem;color:var(--color-text-secondary);margin-top:.15rem;">{{ upd.note }}</div>{% endif %}
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.15rem;">{{ upd.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right sidebar -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+    <!-- Details Card -->
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.25rem;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:.9375rem;margin-bottom:1rem;">Request Details</div>
+      <div style="display:flex;flex-direction:column;gap:.625rem;font-size:.8125rem;">
+        <div style="display:flex;justify-content:space-between;padding-bottom:.5rem;border-bottom:1px solid var(--color-border);">
+          <span style="color:var(--color-text-muted);">Address</span>
+          <span style="font-weight:600;text-align:right;max-width:60%;">{{ req.collection_address }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-bottom:.5rem;border-bottom:1px solid var(--color-border);">
+          <span style="color:var(--color-text-muted);">Area</span>
+          <span style="font-weight:600;">{{ req.area }}</span>
+        </div>
+        {% if req.description %}
+        <div style="padding-bottom:.5rem;border-bottom:1px solid var(--color-border);">
+          <div style="color:var(--color-text-muted);margin-bottom:.25rem;">Description</div>
+          <div style="font-weight:500;">{{ req.description }}</div>
+        </div>
+        {% endif %}
+        {% if req.assigned_staff %}
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--color-text-muted);">Assigned Staff</span>
+          <span style="font-weight:600;color:var(--color-primary);">{{ req.assigned_staff.full_name }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- QR Code (if available) -->
+    {% if qr_data_uri %}
+    <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.25rem;text-align:center;">
+      <div style="font-family:var(--font-heading);font-weight:700;font-size:.9375rem;margin-bottom:.75rem;">Collection QR Code</div>
+      <img src="{{ qr_data_uri }}" alt="Request QR Code" style="width:160px;height:160px;margin:0 auto;border-radius:var(--radius-md);">
+      <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.625rem;">Show this to the collection staff</div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    {% if req.status == 'pending' %}
+    <form method="POST" action="{{ url_for('citizen.cancel_request', request_id=req.id) }}" onsubmit="return confirm('Are you sure you want to cancel this request?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" style="width:100%;padding:.6875rem;border:1.5px solid var(--color-danger);border-radius:var(--radius-md);color:var(--color-danger);background:none;font-size:.875rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;">
+        <i data-lucide="x-circle" width="16" height="16"></i> Cancel Request
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gps_tracking.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  new window.EcoTracking.EcoCitizenMap({
+    requestId: {{ req.id }},
+    mapElId: 'detailTrackMap',
+    statusElId: 'detailTrackStatus',
+    updatedElId: 'detailTrackUpdated',
+    metaElId: 'detailTrackMeta',
+    intervalMs: 7000,
+  });
+});
+</script>
+{% endblock %}

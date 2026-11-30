@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block topbar_title %}Notifications{% endblock %}
+{% block notif_link %}{{ url_for('staff.notifications') }}{% endblock %}
+{% block user_menu_links %}<a href="{{ url_for('staff.history') }}"><i data-lucide="history" width="16" height="16"></i> My History</a>{% endblock %}
+{% block sidebar_nav %}
+<div class="sidebar-section-label">Tasks</div>
+<a href="{{ url_for('staff.dashboard') }}" class="sidebar-link"><i data-lucide="layout-dashboard" width="18" height="18"></i> Dashboard</a>
+<a href="{{ url_for('staff.history') }}" class="sidebar-link"><i data-lucide="history" width="18" height="18"></i> Completed Pickups</a>
+<div class="sidebar-section-label">More</div>
+<a href="{{ url_for('staff.notifications') }}" class="sidebar-link active"><i data-lucide="bell" width="18" height="18"></i> Notifications</a>
+<a href="{{ url_for('public.segregation_guide') }}" class="sidebar-link"><i data-lucide="book-open" width="18" height="18"></i> Waste Guide</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Notifications</h1>
+  <p>Updates about your assigned tasks.</p>
+</div>
+
+<div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;">
+  {% if notifications %}
+    {% for n in notifications %}
+    <div style="display:flex;gap:1rem;padding:1.125rem 1.5rem;border-bottom:1px solid var(--color-border);{{ 'background:var(--color-primary-soft);' if not n.is_read else '' }}">
+      <div style="width:40px;height:40px;border-radius:50%;background:{{ 'var(--color-primary)' if not n.is_read else 'var(--color-bg)' }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i data-lucide="bell" width="18" height="18" style="color:{{ '#fff' if not n.is_read else 'var(--color-text-muted)' }};"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:.9rem;font-weight:{{ '600' if not n.is_read else '400' }};margin-bottom:.2rem;">{{ n.message }}</div>
+        <div style="font-size:.75rem;color:var(--color-text-muted);">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+      </div>
+      {% if not n.is_read %}
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary);flex-shrink:0;margin-top:.4rem;"></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <div style="padding:3.5rem;text-align:center;">
+    <i data-lucide="bell-off" width="40" height="40" style="color:var(--color-border);margin-bottom:1rem;"></i>
+    <div style="font-weight:600;margin-bottom:.375rem;">No notifications</div>
+    <div style="font-size:.875rem;color:var(--color-text-muted);">You're all caught up!</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

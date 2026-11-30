@@ -1,0 +1,91 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────
+#  EcoTrack – Smart Waste Collection & Management Platform
+#  docker-compose.yml  |  Full-stack local dev + production
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ── MySQL 8.0 database ──────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: ecotrack_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ecotrack_db}
+      MYSQL_USER: ${MYSQL_USER:-ecotrack}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ecotrack_pass}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ecotrack_net
+
+  # ── Flask + Gunicorn web application ────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ecotrack_web
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-production}
+      DATABASE_URL: "mysql+pymysql://${MYSQL_USER:-ecotrack}:${MYSQL_PASSWORD:-ecotrack_pass}@db:3306/${MYSQL_DATABASE:-ecotrack_db}"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Mount uploads folder so user files persist across restarts
+      - uploads_data:/app/app/static/uploads
+    command: >
+      sh -c "
+        flask db upgrade &&
+        gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 120
+                 --access-logfile - --error-logfile - run:app
+      "
+    networks:
+      - ecotrack_net
+
+  # ── Database seed (run once, then exits) ────────────────
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ecotrack_seed
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "mysql+pymysql://${MYSQL_USER:-ecotrack}:${MYSQL_PASSWORD:-ecotrack_pass}@db:3306/${MYSQL_DATABASE:-ecotrack_db}"
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    command: python database/seed.py
+    profiles:
+      - seed
+    networks:
+      - ecotrack_net
+
+volumes:
+  mysql_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  ecotrack_net:
+    driver: bridge

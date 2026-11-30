@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Waste Segregation Guide | EcoTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}"/>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: var(--font-body); background: #F1F5F9; color: var(--color-text); margin: 0; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; }
+    .topbar { background: rgba(2,44,34,.9); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(52,211,153,.2); padding: 0 1.5rem; height: 62px; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 20; }
+    .topbar a.brand { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; color: #fff; text-decoration: none; display: flex; align-items: center; gap: .5rem; }
+    .topbar-actions { margin-left: auto; display: flex; gap: .5rem; }
+    .btn-sm { padding: .45rem .95rem; border-radius: var(--radius-md); font-size: .8125rem; font-weight: 600; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: .375rem; transition: all .18s; }
+    .btn-sm:hover { border-color: #34D399; }
+    .btn-sm-primary { background: linear-gradient(135deg,#10B981,#059669); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(16,185,129,.35); }
+    .hero { background: linear-gradient(145deg, #022c22 0%, #064e3b 55%, #0f172a 100%); color: #fff; padding: 4.5rem 0 3.75rem; text-align: center; }
+    .hero h1 { font-family: var(--font-heading); font-weight: 800; font-size: clamp(1.85rem, 4vw, 2.75rem); margin: 0 0 .75rem; color: #fff; }
+    .hero p { color: rgba(236,253,245,.82); font-size: 1.0625rem; max-width: 580px; margin: 0 auto; }
+    .content { padding: 3.5rem 0; }
+    .cat-section { margin-bottom: 2.5rem; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: 2rem; box-shadow: var(--shadow-sm); }
+    .cat-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: .875rem; border-bottom: 1px solid var(--color-border); }
+    .cat-header-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(15,23,42,.08); }
+    .cat-header h2 { font-family: var(--font-heading); font-weight: 800; font-size: 1.3rem; margin: 0 0 .15rem; }
+    .cat-header p { font-size: .85rem; color: var(--color-text-muted); margin: 0; }
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .875rem; }
+    .item-chip { display: flex; align-items: center; gap: .625rem; background: #F8FAFC; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: .75rem 1rem; font-size: .875rem; transition: transform .2s, box-shadow .2s; }
+    .item-chip:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); background: #fff; }
+    .do-chip { border-left: 3px solid #16A34A; }
+    .dont-chip { border-left: 3px solid #DC2626; }
+    .chip-label { font-weight: 500; }
+    .tip-box { background: var(--color-primary-soft); border: 1px solid #A7F3D0; border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-top: 1.25rem; display: flex; gap: .75rem; align-items: flex-start; }
+    .tip-box i { color: var(--color-primary); margin-top: .15rem; flex-shrink: 0; }
+    .tip-box p { margin: 0; font-size: .875rem; color: var(--color-primary-dark); }
+    @media (max-width: 600px) { .item-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="brand" href="{{ url_for('public.index') }}">
+    <i data-lucide="leaf" width="20" height="20" style="color:#34D399;"></i> EcoTrack
+  </a>
+  <div class="topbar-actions">
+    <a href="{{ url_for('auth.login') }}" class="btn-sm">Sign In</a>
+    <a href="{{ url_for('auth.register') }}" class="btn-sm btn-sm-primary">Get Started</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="container">
+    <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(16,185,129,.18);color:#6EE7B7;border:1px solid rgba(52,211,153,.35);font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.375rem .95rem;border-radius:999px;margin-bottom:1rem;">
+      <i data-lucide="book-open" width="14" height="14"></i> Educational Guide
+    </div>
+    <h1>Waste Segregation Guide</h1>
+    <p>Know how to properly separate and dispose of different types of waste. Segregation is the first step toward a sustainable future.</p>
+  </div>
+</section>
+
+<div class="content">
+  <div class="container">
+
+    <!-- Wet / Organic Waste -->
+    <div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-header-icon" style="background:#DCFCE7;"><i data-lucide="leaf" width="24" height="24" style="color:#15803D;"></i></div>
+        <div>
+          <h2 style="color:#15803D;">Wet / Organic Waste</h2>
+          <p>Biodegradable materials that can be composted</p>
+        </div>
+      </div>
+      <div style="margin-bottom:.75rem;font-weight:600;font-size:.875rem;color:#15803D;">✔ What goes here:</div>
+      <div class="item-grid">
+        {% for item in ['Vegetable peels', 'Fruit scraps', 'Cooked food leftovers', 'Tea bags & coffee grounds', 'Egg shells', 'Grass clippings', 'Dead plants & leaves', 'Garden trimmings'] %}
+        <div class="item-chip do-chip">
+          <i data-lucide="check" width="14" height="14" style="color:#15803D;flex-shrink:0;"></i>
+          <span class="chip-label">{{ item }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="tip-box" style="margin-top:1rem;">
+        <i data-lucide="lightbulb" width="18" height="18"></i>
+        <p><strong>Pro Tip:</strong> Use a green bin for organic waste. It can be composted to create nutrient-rich fertilizer for your garden!</p>
+      </div>
+    </div>
+
+    <!-- Dry / Recyclable Waste -->
+    <div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-header-icon" style="background:#DBEAFE;"><i data-lucide="recycle" width="24" height="24" style="color:#1E40AF;"></i></div>
+        <div>
+          <h2 style="color:#1E40AF;">Dry / Recyclable Waste</h2>
+          <p>Materials that can be recycled and reprocessed</p>
+        </div>
+      </div>
+      <div style="margin-bottom:.75rem;font-weight:600;font-size:.875rem;color:#1E40AF;">✔ What goes here:</div>
+      <div class="item-grid">
+        {% for item in ['Paper & newspapers', 'Cardboard boxes', 'Plastic bottles (clean)', 'Glass bottles & jars', 'Metal cans & tins', 'Aluminium foil', 'Tetra packs (rinsed)', 'Plastic bags'] %}
+        <div class="item-chip do-chip" style="border-left-color:#1E40AF;">
+          <i data-lucide="check" width="14" height="14" style="color:#1E40AF;flex-shrink:0;"></i>
+          <span class="chip-label">{{ item }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="tip-box" style="background:#DBEAFE;border-color:#BFDBFE;">
+        <i data-lucide="lightbulb" width="18" height="18" style="color:#1E40AF;"></i>
+        <p style="color:#1E40AF;"><strong>Pro Tip:</strong> Rinse containers before placing in the recyclable bin. Food residue contaminates entire batches of recyclables.</p>
+      </div>
+    </div>
+
+    <!-- Plastic Waste -->
+    <div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-header-icon" style="background:#EDE9FE;"><i data-lucide="droplets" width="24" height="24" style="color:#5B21B6;"></i></div>
+        <div>
+          <h2 style="color:#5B21B6;">Plastic Waste</h2>
+          <p>Segregated plastic items for specialized recycling</p>
+        </div>
+      </div>
+      <div class="item-grid">
+        {% for item, good in [('PET bottles (1)', True), ('HDPE containers (2)', True), ('PVC pipes (3)', False), ('LDPE bags (4)', True), ('PP containers (5)', True), ('Styrofoam (6)', False), ('Mixed plastics (7)', False), ('Bubble wrap', True)] %}
+        <div class="item-chip {{ 'do-chip' if good else 'dont-chip' }}" style="border-left-color:{{ '#5B21B6' if good else '#DC2626' }};">
+          <i data-lucide="{{ 'check' if good else 'x' }}" width="14" height="14" style="color:{{ '#5B21B6' if good else '#DC2626' }};flex-shrink:0;"></i>
+          <span class="chip-label">{{ item }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- E-Waste -->
+    <div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-header-icon" style="background:#FEF3C7;"><i data-lucide="monitor" width="24" height="24" style="color:#92400E;"></i></div>
+        <div>
+          <h2 style="color:#92400E;">E-Waste (Electronic Waste)</h2>
+          <p>Must be handled by certified disposal facilities</p>
+        </div>
+      </div>
+      <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;display:flex;gap:.75rem;align-items:flex-start;">
+        <i data-lucide="alert-triangle" width="18" height="18" style="color:#92400E;margin-top:.15rem;flex-shrink:0;"></i>
+        <p style="margin:0;font-size:.875rem;color:#92400E;"><strong>Warning:</strong> E-waste contains toxic materials like lead, mercury, and cadmium. Never dispose of e-waste with general waste.</p>
+      </div>
+      <div class="item-grid">
+        {% for item in ['Mobile phones', 'Laptops & computers', 'Batteries (all types)', 'Chargers & cables', 'TVs & monitors', 'Printers & scanners', 'Refrigerators', 'Microwave ovens'] %}
+        <div class="item-chip do-chip" style="border-left-color:#92400E;">
+          <i data-lucide="shield" width="14" height="14" style="color:#92400E;flex-shrink:0;"></i>
+          <span class="chip-label">{{ item }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Hazardous Waste -->
+    <div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-header-icon" style="background:#FEE2E2;"><i data-lucide="biohazard" width="24" height="24" style="color:#B91C1C;"></i></div>
+        <div>
+          <h2 style="color:#B91C1C;">Hazardous Waste</h2>
+          <p>Requires special collection — never put in general bins</p>
+        </div>
+      </div>
+      <div class="item-grid">
+        {% for item in ['Paint & chemicals', 'Pesticides', 'Fluorescent bulbs', 'Medical waste', 'Motor oil', 'Cleaning solvents', 'Aerosol cans', 'Fuel containers'] %}
+        <div class="item-chip dont-chip">
+          <i data-lucide="x" width="14" height="14" style="color:#DC2626;flex-shrink:0;"></i>
+          <span class="chip-label">{{ item }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- The Golden Rules -->
+    <div style="background:var(--color-primary);color:#fff;border-radius:var(--radius-xl);padding:2.5rem;margin-top:3rem;">
+      <h2 style="font-family:var(--font-heading);font-weight:800;font-size:1.5rem;margin:0 0 1.5rem;text-align:center;">The Golden Rules of Waste Segregation</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem;">
+        {% for rule in [
+          ('Recycle Icon', 'Segregate at Source', 'Separate waste into categories at the point of generation, not at the dump.'),
+          ('Droplets Icon', 'Rinse Before Recycling', 'Clean food containers before placing in recyclable bins.'),
+          ('Ban Icon', 'Never Burn Waste', 'Burning releases toxic gases. Always use proper collection channels.'),
+          ('Calendar Icon', 'Schedule Regular Pickups', 'Use EcoTrack to schedule timely waste collection from your doorstep.'),
+        ] %}
+        <div style="text-align:center;">
+          <div style="width:48px;height:48px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem;">
+            <i data-lucide="{{ 'recycle' if loop.index == 1 else 'droplets' if loop.index == 2 else 'ban' if loop.index == 3 else 'calendar' }}" width="22" height="22"></i>
+          </div>
+          <div style="font-weight:700;font-size:.9375rem;margin-bottom:.375rem;">{{ rule[1] }}</div>
+          <div style="font-size:.8125rem;opacity:.8;">{{ rule[2] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:3rem;">
+      <p style="color:var(--color-text-secondary);margin-bottom:1.25rem;">Ready to contribute to a cleaner environment?</p>
+      <a href="{{ url_for('auth.register') }}" style="display:inline-flex;align-items:center;gap:.5rem;background:var(--color-primary);color:#fff;padding:.875rem 2rem;border-radius:var(--radius-md);font-size:1rem;font-weight:600;text-decoration:none;">
+        <i data-lucide="calendar-plus" width="18" height="18"></i>
+        Schedule Your First Pickup
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>lucide.createIcons();</script>
+</body>
+</html>

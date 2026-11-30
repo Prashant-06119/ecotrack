@@ -7,14 +7,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def _build_mysql_uri() -> str:
-    """Build a MySQL SQLAlchemy URI from environment variables."""
+def _build_database_uri() -> str:
+    """Build the SQLAlchemy database URI from environment variables."""
     explicit_url = os.getenv("DATABASE_URL")
     if explicit_url:
         # Normalize mysql:// to mysql+pymysql:// for PyMySQL driver compatibility
         if explicit_url.startswith("mysql://"):
             return explicit_url.replace("mysql://", "mysql+pymysql://", 1)
+        if explicit_url.startswith("postgres://"):
+            return explicit_url.replace("postgres://", "postgresql://", 1)
         return explicit_url
+
+    # On Vercel serverless without an external DATABASE_URL, use writable /tmp SQLite
+    if os.getenv("VERCEL") and not os.getenv("MYSQL_HOST"):
+        return "sqlite:////tmp/ecotrack.db"
 
     user = os.getenv("MYSQL_USER", "ecotrack_user")
     password = os.getenv("MYSQL_PASSWORD", "")
@@ -56,7 +62,7 @@ class DevelopmentConfig(BaseConfig):
     """Local development configuration."""
 
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
+    SQLALCHEMY_DATABASE_URI = _build_database_uri()
 
 
 class TestingConfig(BaseConfig):
@@ -78,7 +84,7 @@ class ProductionConfig(BaseConfig):
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
     REMEMBER_COOKIE_HTTPONLY = True
-    SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
+    SQLALCHEMY_DATABASE_URI = _build_database_uri()
 
 
 CONFIG_MAP = {

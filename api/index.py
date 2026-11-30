@@ -9,6 +9,14 @@ if ROOT_DIR not in sys.path:
 
 os.environ.setdefault("FLASK_ENV", "production")
 
+# Explicit top-level imports BEFORE binding `app` so Vercel's bundler traces all submodules
+import app.public  # noqa: E402, F401
+import app.auth  # noqa: E402, F401
+import app.citizen  # noqa: E402, F401
+import app.admin  # noqa: E402, F401
+import app.staff  # noqa: E402, F401
+import app.tracking  # noqa: E402, F401
+from database.seed import seed  # noqa: E402
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.models import User  # noqa: E402
@@ -26,7 +34,5 @@ def _ensure_vercel_sqlite_seeded():
     if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite:"):
         db.create_all()
         if User.query.count() == 0:
-            from database.seed import seed
-
             seed()
     _db_initialized = True

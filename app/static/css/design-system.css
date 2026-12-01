@@ -395,10 +395,87 @@ a, button, [role="button"], input[type="submit"], select {
 
 @media (max-width: 900px) {
   .fleet-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
+  }
+  .page-content div[style*="grid-template-columns:2fr 1fr"],
+  .page-content div[style*="grid-template-columns: 2fr 1fr"],
+  .page-content div[style*="grid-template-columns:1fr 2fr"],
+  .page-content div[style*="grid-template-columns: 1fr 2fr"],
+  .page-content div[style*="grid-template-columns:1fr 1.5fr"],
+  .page-content div[style*="grid-template-columns:1.2fr 1.8fr"],
+  .page-content div[style*="grid-template-columns:1fr 1fr"],
+  .page-content div[style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
   }
   .gps-map-box {
     height: 300px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-content div[style*="repeat(4,1fr)"],
+  .page-content div[style*="repeat(3,1fr)"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .page-content div[style*="repeat(4,1fr)"],
+  .page-content div[style*="repeat(3,1fr)"],
+  .page-content div[style*="repeat(2,1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Global Mobile Responsiveness for all devices (Tablets, Phones, Small screens) */
+@media (max-width: 768px) {
+  :root {
+    --space-8: 1.25rem;
+    --space-10: 1.5rem;
+    --space-12: 2rem;
+    --space-16: 2.5rem;
+  }
+
+  /* Tables horizontal scroll wrapper */
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Form controls touch target & layout */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="date"],
+  select,
+  textarea {
+    font-size: 16px !important; /* Prevents auto-zoom on iOS Safari */
+    min-height: 44px;
+  }
+
+  .gps-map-box {
+    height: 280px;
+  }
+
+  /* Ensure touch gestures on 3D elements are responsive without layout shift */
+  .hero-3d-stage, #hero3DCanvas {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .gps-map-box {
+    height: 250px;
+  }
+
+  .page-content {
+    padding: 1.25rem 0.875rem !important;
   }
 }
 

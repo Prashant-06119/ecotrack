@@ -272,9 +272,40 @@
     .flash-error, .flash-danger { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
     .flash-dismiss { margin-left: auto; background: none; border: none; cursor: pointer; opacity: .6; }
 
+    /* Mobile navigation drawer */
+    .mobile-nav-drawer {
+      display: none;
+      position: fixed;
+      top: 68px; left: 0; right: 0;
+      background: rgba(2, 44, 34, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+      padding: 1.5rem;
+      z-index: 99;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .mobile-nav-drawer.open {
+      display: flex;
+    }
+    .mobile-nav-drawer a {
+      color: rgba(255,255,255,0.9);
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.6rem 0.5rem;
+      border-radius: var(--radius-md);
+      transition: all 0.2s;
+    }
+    .mobile-nav-drawer a:hover {
+      background: rgba(52, 211, 153, 0.15);
+      color: #34D399;
+    }
+
     @media (max-width: 1024px) {
-      .hero-inner { grid-template-columns: 1fr; }
-      .hero-3d-stage { height: 380px; }
+      .hero-inner { grid-template-columns: 1fr; gap: 2rem; }
+      .hero-3d-stage { height: 420px; }
       .impact-bar { grid-template-columns: repeat(2, 1fr); }
       .steps-grid, .categories-grid { grid-template-columns: repeat(2, 1fr); }
       .why-grid { grid-template-columns: repeat(2, 1fr); }
@@ -283,11 +314,51 @@
     }
     @media (max-width: 768px) {
       .navbar-links { display: none; }
-      .nav-toggle { display: flex; }
-      .hud-float-card { display: none; }
-      .hero-stats { grid-template-columns: 1fr; }
-      .impact-bar, .steps-grid, .categories-grid, .why-grid, .footer-grid { grid-template-columns: 1fr; }
+      .navbar-cta { display: none; }
+      .nav-toggle { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; background: rgba(255,255,255,0.08); }
+      .hero { padding: 3.5rem 0 5rem; }
+      .hero-title { font-size: 2.15rem; }
+      .hero-3d-stage {
+        height: 340px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #hero3DCanvas {
+        touch-action: none;
+      }
+      .hud-float-card {
+        padding: .5rem .75rem;
+        font-size: .75rem;
+      }
+      .hud-top-left { top: 8px; left: 4px; }
+      .hud-bottom-right { bottom: 12px; right: 4px; }
+      .hud-bottom-left { display: none; }
+      .hud-drag-hint {
+        background: rgba(2, 44, 34, 0.75);
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.3);
+        bottom: 4px;
+        white-space: nowrap;
+      }
+      .hero-stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+      .hero-stat-pill { padding: 0.65rem 0.5rem; text-align: center; }
+      .hero-stat-num { font-size: 1.25rem; }
+      .hero-stat-label { font-size: 0.65rem; }
+      .impact-wrap { margin-top: -2.5rem; }
+      .impact-bar { grid-template-columns: repeat(2, 1fr); gap: 1rem; padding: 1.5rem 1rem; }
+      .impact-num { font-size: 1.75rem; }
+      .steps-grid, .categories-grid, .why-grid, .footer-grid { grid-template-columns: 1fr; }
       .footer-bottom { flex-direction: column; gap: .5rem; text-align: center; }
+    }
+    @media (max-width: 480px) {
+      .hero-title { font-size: 1.85rem; }
+      .hero-actions { flex-direction: column; width: 100%; }
+      .hero-actions a { width: 100%; justify-content: center; }
+      .hero-stats { grid-template-columns: 1fr; }
+      .hero-3d-stage { height: 310px; }
+      .impact-bar { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -331,6 +402,16 @@
     <button class="nav-toggle" id="navToggle" aria-label="Open menu">
       <i data-lucide="menu" width="22" height="22"></i>
     </button>
+  </div>
+  <!-- Mobile drawer -->
+  <div class="mobile-nav-drawer" id="mobileNavDrawer">
+    <a href="#how-it-works" onclick="document.getElementById('mobileNavDrawer').classList.remove('open')">How It Works</a>
+    <a href="#categories" onclick="document.getElementById('mobileNavDrawer').classList.remove('open')">Waste Guide</a>
+    <a href="#why-ecotrack" onclick="document.getElementById('mobileNavDrawer').classList.remove('open')">Why EcoTrack</a>
+    <a href="{{ url_for('public.segregation_guide') }}">Segregation Guide</a>
+    <hr style="border:none;border-top:1px solid rgba(52,211,153,0.2);margin:0.25rem 0;"/>
+    <a href="{{ url_for('auth.login') }}" style="color:#6EE7B7;">Sign In</a>
+    <a href="{{ url_for('auth.register') }}" style="background:linear-gradient(135deg, #10B981, #059669);color:#fff;text-align:center;">Get Started</a>
   </div>
 </nav>
 
@@ -412,7 +493,7 @@
         </div>
 
         <div class="hud-drag-hint">
-          <i data-lucide="mouse-pointer-click" width="12" height="12"></i> Drag or move cursor to rotate 3D globe
+          <i data-lucide="move-3d" width="12" height="12"></i> Drag or swipe to rotate 3D globe
         </div>
       </div>
     </div>
@@ -677,6 +758,15 @@
   lucide.createIcons();
   if (window.EcoTrack3D) {
     window.EcoTrack3D.initHeroScene('hero3DCanvas');
+  }
+
+  // Mobile menu toggle
+  const navToggle = document.getElementById('navToggle');
+  const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+  if (navToggle && mobileNavDrawer) {
+    navToggle.addEventListener('click', () => {
+      mobileNavDrawer.classList.toggle('open');
+    });
   }
 </script>
 </body>

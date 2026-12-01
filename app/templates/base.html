@@ -66,7 +66,7 @@
     .sidebar-user-role { font-size: .6875rem; color: #6EE7B7; text-transform: capitalize; }
 
     /* ── Main content area ── */
-    .main-content { flex: 1; margin-left: 260px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .2s ease; }
+    .main-content { flex: 1; margin-left: 260px; min-width: 0; width: 100%; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .2s ease; }
 
     /* ── Topbar ── */
     .topbar {
@@ -122,6 +122,13 @@
       .topbar-toggle { display: flex; }
       .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 190; }
       .sidebar-overlay.show { display: block; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 0 .875rem; gap: .5rem; }
+      .topbar-title { font-size: .925rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .role-badge { display: none; }
+      .user-menu-btn span { display: none; }
+      .page-content { padding: 1.25rem .875rem; }
     }
   </style>
 </head>

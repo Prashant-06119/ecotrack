@@ -11,12 +11,12 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const THREE = global.THREE;
-    const width = container.clientWidth || 520;
-    const height = container.clientHeight || 460;
+    const width = container.clientWidth || 320;
+    const height = container.clientHeight || 340;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.2, 6.4);
+    camera.position.set(0, 0.2, width < 440 ? 7.8 : 6.4);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
@@ -135,40 +135,114 @@
     const particles = new THREE.Points(pGeo, pMat);
     scene.add(particles);
 
-    // Interactive Mouse Parallax & Drag
+    // Interactive Mouse & Touch Drag / Rotation (Desktop & Mobile)
     let targetRx = 0.15;
     let targetRy = 0;
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
+    let touchVelocityX = 0;
+    let touchVelocityY = 0;
+    let lastMoveTime = 0;
 
-    container.addEventListener('pointerdown', (e) => {
+    // Prevent touch scrolling specifically when dragging the 3D globe canvas
+    container.style.touchAction = 'none';
+    renderer.domElement.style.touchAction = 'none';
+
+    function handleStart(clientX, clientY) {
       isDragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-    window.addEventListener('pointerup', () => { isDragging = false; });
-    window.addEventListener('pointermove', (e) => {
+      prevX = clientX;
+      prevY = clientY;
+      touchVelocityX = 0;
+      touchVelocityY = 0;
+      lastMoveTime = performance.now();
+    }
+
+    function handleMove(clientX, clientY, isTouch) {
       if (isDragging) {
-        const dx = e.clientX - prevX;
-        const dy = e.clientY - prevY;
-        targetRy += dx * 0.008;
-        targetRx += dy * 0.006;
-        prevX = e.clientX;
-        prevY = e.clientY;
-      } else {
-        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-        targetRy = nx * 0.45;
-        targetRx = ny * 0.25 + 0.12;
+        const now = performance.now();
+        const dt = Math.max(now - lastMoveTime, 1);
+        const dx = clientX - prevX;
+        const dy = clientY - prevY;
+
+        const sensitivity = isTouch ? 0.013 : 0.009;
+        targetRy += dx * sensitivity;
+        targetRx += dy * sensitivity;
+
+        // Clamp vertical tilt to prevent flipping upside down
+        targetRx = Math.max(-Math.PI * 0.42, Math.min(Math.PI * 0.42, targetRx));
+
+        touchVelocityX = (dx / dt) * 16;
+        touchVelocityY = (dy / dt) * 16;
+
+        prevX = clientX;
+        prevY = clientY;
+        lastMoveTime = now;
+      } else if (!isTouch) {
+        // Subtle ambient parallax when hovering on desktop
+        const nx = (clientX / window.innerWidth - 0.5) * 2;
+        const ny = (clientY / window.innerHeight - 0.5) * 2;
+        targetRy = targetRy * 0.96 + (nx * 0.45) * 0.04;
+        targetRx = Math.max(-0.6, Math.min(0.6, targetRx * 0.96 + (ny * 0.25 + 0.12) * 0.04));
       }
-    });
+    }
+
+    function handleEnd() {
+      if (isDragging) {
+        isDragging = false;
+        // Apply gentle inertia fling on release
+        targetRy += Math.max(-40, Math.min(40, touchVelocityX)) * 0.006;
+        targetRx += Math.max(-40, Math.min(40, touchVelocityY)) * 0.005;
+        targetRx = Math.max(-Math.PI * 0.42, Math.min(Math.PI * 0.42, targetRx));
+      }
+    }
+
+    const onPointerDown = (e) => {
+      container.setPointerCapture?.(e.pointerId);
+      handleStart(e.clientX, e.clientY);
+    };
+    const onPointerMove = (e) => {
+      const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      handleMove(e.clientX, e.clientY, isTouch);
+    };
+    const onPointerUp = (e) => {
+      if (container.hasPointerCapture?.(e.pointerId)) {
+        container.releasePointerCapture(e.pointerId);
+      }
+      handleEnd();
+    };
+    const onTouchStart = (e) => {
+      if (e.touches && e.touches.length > 0) {
+        handleStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+    const onTouchMove = (e) => {
+      if (isDragging && e.touches && e.touches.length > 0) {
+        e.preventDefault();
+        handleMove(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
+    };
+    const onTouchEnd = () => handleEnd();
+
+    // Use Pointer Events where supported (avoids double-firing with Touch Events on mobile)
+    if ('PointerEvent' in global) {
+      container.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    } else {
+      container.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    }
 
     // Resize handling
     function onResize() {
-      const w = container.clientWidth || 520;
-      const h = container.clientHeight || 460;
+      const w = container.clientWidth || 320;
+      const h = container.clientHeight || 340;
       camera.aspect = w / h;
+      camera.position.z = w < 440 ? 7.8 : 6.4;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }
@@ -204,8 +278,10 @@
       });
 
       particles.rotation.y = t * 0.03;
-      world.rotation.x += (targetRx - world.rotation.x) * 0.05;
-      world.rotation.y += (targetRy - world.rotation.y) * 0.05;
+
+      // Smooth interpolation for both mouse and touch rotation
+      world.rotation.x += (targetRx - world.rotation.x) * 0.08;
+      world.rotation.y += (targetRy - world.rotation.y) * 0.08;
       world.position.y = Math.sin(t * 1.2) * 0.08;
 
       renderer.render(scene, camera);

@@ -97,7 +97,6 @@
       {% if req.status in ('cancelled','rejected') %}
       <div style="margin-top:1.25rem;padding:.875rem 1rem;background:#FEE2E2;border-radius:var(--radius-md);font-size:.875rem;color:#B91C1C;">
         <strong>{{ req.status.title() }}</strong> — This request has been {{ req.status }}.
-        {% if req.admin_notes %} Note: {{ req.admin_notes }}{% endif %}
       </div>
       {% endif %}
     </div>
@@ -112,7 +111,7 @@
           <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary);flex-shrink:0;margin-top:.375rem;"></div>
           <div>
             <div style="font-size:.875rem;font-weight:600;">{{ upd.new_status.replace('_',' ').title() }}</div>
-            {% if upd.note %}<div style="font-size:.8125rem;color:var(--color-text-secondary);margin-top:.15rem;">{{ upd.note }}</div>{% endif %}
+            {% if upd.note and upd.new_status != 'assigned' %}<div style="font-size:.8125rem;color:var(--color-text-secondary);margin-top:.15rem;">{{ upd.note }}</div>{% endif %}
             <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.15rem;">{{ upd.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
           </div>
         </div>

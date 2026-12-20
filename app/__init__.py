@@ -22,7 +22,7 @@ def create_app(config_name: str | None = None, *, require_shared_database: bool 
         uri = app.config["SQLALCHEMY_DATABASE_URI"]
         if not os.getenv("DATABASE_URL") or not uri.startswith(("mysql+pymysql://", "postgresql+psycopg2://")):
             raise RuntimeError("Serverless EcoTrack requires a persistent MySQL or PostgreSQL DATABASE_URL.")
-        if len(app.config["SECRET_KEY"] or "") < 32 or app.config["SECRET_KEY"] == "dev-insecure-secret-key-change-in-prod":
+        if len(os.getenv("SECRET_KEY", "").strip()) < 32 or app.config["SECRET_KEY"] in ("dev-insecure-secret-key-change-in-prod", "change-me-to-a-long-random-secret-key"):
             raise RuntimeError("Set a strong, shared SECRET_KEY (at least 32 characters).")
 
     # Initialize Flask extensions
@@ -51,7 +51,7 @@ def create_app(config_name: str | None = None, *, require_shared_database: bool 
     def health_check():
         """Verify application and database connectivity."""
         try:
-            db.session.execute(text("SELECT 1"))
+            db.session.execute(text("SELECT 1 FROM users LIMIT 1"))
             return jsonify({"status": "healthy", "database": "connected"}), 200
         except Exception as exc:
             app.logger.warning("Database health check failed", exc_info=True)
@@ -85,6 +85,6 @@ def create_app(config_name: str | None = None, *, require_shared_database: bool 
     @app.errorhandler(500)
     def internal_error(e):
         db.session.rollback()
-        return render_template("errors/404.html"), 500
+        return render_template("errors/500.html"), 500
 
     return app

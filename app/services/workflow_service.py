@@ -147,7 +147,7 @@ def assign_staff_to_request(
     if req.status == "pending":
         req.status = "assigned"
 
-    history_note = note or f"Assigned to collection staff: {staff_user.full_name}."
+    history_note = f"Assigned to collection staff: {staff_user.full_name}."
     db.session.add(
         CollectionUpdate(
             request_id=req.id,

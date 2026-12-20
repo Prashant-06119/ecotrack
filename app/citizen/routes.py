@@ -206,7 +206,7 @@ def complaints():
                 user_id=admin.id,
                 title="New Citizen Complaint",
                 message=f"{current_user.full_name} filed a complaint: {comp.subject}",
-                link="/admin/complaints",
+                link=f"/admin/complaints/{comp.id}",
             )
         log_activity(
             actor_id=current_user.id,

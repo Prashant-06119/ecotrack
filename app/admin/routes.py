@@ -113,7 +113,7 @@ def request_detail(request_id: int):
 
     assign_form = AssignStaffForm()
     assign_form.staff_id.choices = [(s.id, s.full_name) for s in staff_members]
-    status_form = UpdateRequestStatusForm(obj=req)
+    status_form = UpdateRequestStatusForm(status=req.status)
 
     if "assign_staff" in request.form and assign_form.validate_on_submit():
         req = db.session.query(WasteRequest).filter_by(id=req.id).with_for_update().populate_existing().one()
@@ -133,7 +133,6 @@ def request_detail(request_id: int):
             flash("Finalized requests cannot be changed, and a staff assignment is required.", "warning")
             return redirect(url_for("admin.request_detail", request_id=req.id))
         notes = status_form.admin_notes.data or None
-        req.admin_notes = notes or req.admin_notes
         update_request_status(req, new_status, current_user, notes)
         flash(f"Status updated to {new_status.replace('_', ' ')}.", "success")
         return redirect(url_for("admin.request_detail", request_id=req.id))

@@ -61,6 +61,7 @@ def test_role_workflow_and_points(client, citizen_user, staff_user, admin_user):
     assert EcoPoint.query.filter_by(request_id=request_id).count() == 1
     assert EcoPoint.query.filter_by(request_id=request_id).one().points == 20
     login(client, "citizen")
+    assert b"QA assignment" not in client.get(f"/citizen/requests/{request_id}").data
     assert code.encode() in client.get("/citizen/requests").data
     assert client.get(f"/api/tracking/request/{request_id}").json["request_status"] == "completed"
     assert citizen_user.total_eco_points == sum(p.points for p in EcoPoint.query.filter_by(user_id=citizen_user.id))
@@ -87,6 +88,7 @@ def test_complaint_response_and_staff_creation(client, citizen_user, admin_user)
     client.post("/citizen/complaints", data={"category": "Other", "subject": "QA complaint response", "description": "Automated complaint regression test"})
     comp = Complaint.query.filter_by(subject="QA complaint response").one()
     login(client, "admin")
+    assert b'href="/admin/notifications"' in client.get("/admin/dashboard").data
     assert client.get("/admin/notifications").status_code == 200
     response = client.post(f"/admin/complaints/{comp.id}", data={"status": "in_review", "admin_response": "QA response received"}, follow_redirects=True)
     assert response.status_code == 200

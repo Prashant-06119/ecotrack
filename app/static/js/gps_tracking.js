@@ -5,6 +5,12 @@
 (function (window) {
   'use strict';
 
+  function escapeMarkup(value) {
+    const node = document.createElement('span');
+    node.textContent = String(value ?? '');
+    return node.innerHTML;
+  }
+
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
     return meta ? meta.getAttribute('content') : '';
@@ -427,7 +433,7 @@
       if (dest && dest.latitude != null && dest.longitude != null) {
         const dPos = [dest.latitude, dest.longitude];
         bounds.push(dPos);
-        const destPopup = `<strong>Pickup Destination</strong><br>${data.address || data.area || ''}`;
+        const destPopup = `<strong>Pickup Destination</strong><br>${escapeMarkup(data.address || data.area || '')}`;
         if (!this.destMarker) {
           this.destMarker = L.marker(dPos, { icon: createDestinationIcon() })
             .addTo(this.map)
@@ -440,7 +446,7 @@
       if (tl && tl.latitude != null && tl.longitude != null) {
         const tPos = [tl.latitude, tl.longitude];
         bounds.push(tPos);
-        const truckPopup = `<strong>Waste Collection Truck</strong><br>Staff: ${tl.staff_name || 'Assigned Driver'}<br>Status: ${data.pickup_status}<br>Updated: ${formatTimestamp(tl.timestamp)}`;
+        const truckPopup = `<strong>Waste Collection Truck</strong><br>Staff: ${escapeMarkup(tl.staff_name || 'Assigned Driver')}<br>Status: ${data.pickup_status}<br>Updated: ${formatTimestamp(tl.timestamp)}`;
         if (!this.truckMarker) {
           this.truckMarker = L.marker(tPos, { icon: createTruckIcon(data.tracking_active) })
             .addTo(this.map)
@@ -517,8 +523,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
             <div>
               <div style="font-size:.75rem;color:var(--color-text-muted);font-family:var(--font-mono);">${truck.request_code}</div>
-              <div style="font-weight:700;font-size:1rem;">${truck.staff_name || 'Staff'} · ${truck.category} (${truck.quantity_kg} kg)</div>
-              <div style="font-size:.8125rem;color:var(--color-text-secondary);">${truck.area} — ${truck.address}</div>
+              <div style="font-weight:700;font-size:1rem;">${escapeMarkup(truck.staff_name || 'Staff')} · ${escapeMarkup(truck.category)} (${truck.quantity_kg} kg)</div>
+              <div style="font-size:.8125rem;color:var(--color-text-secondary);">${escapeMarkup(truck.area)} — ${escapeMarkup(truck.address)}</div>
               <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem;">GPS: ${truck.latitude.toFixed(5)}, ${truck.longitude.toFixed(5)} · Last ping: ${formatTimestamp(truck.timestamp)}</div>
             </div>
             <a href="/admin/requests/${truck.request_id}" style="display:inline-flex;align-items:center;gap:.375rem;padding:.5rem .9rem;background:var(--color-primary);color:#fff;border-radius:var(--radius-md);font-size:.8125rem;font-weight:600;text-decoration:none;">
@@ -547,10 +553,10 @@
         bounds.push(pos);
         const popup = `
           <div style="min-width:190px;">
-            <strong>${t.staff_name || 'Staff'}</strong><br>
+            <strong>${escapeMarkup(t.staff_name || 'Staff')}</strong><br>
             <span style="font-family:monospace;font-size:12px;">${t.request_code}</span><br>
             Status: <strong>${t.pickup_status}</strong><br>
-            Area: ${t.area}<br>
+            Area: ${escapeMarkup(t.area)}<br>
             Updated: ${formatTimestamp(t.timestamp)}<br>
             <a href="/admin/requests/${t.request_id}" style="color:#059669;font-weight:600;">Inspect Details &rarr;</a>
           </div>
@@ -589,11 +595,11 @@
             btn.className = 'fleet-truck-item';
             btn.innerHTML = `
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem;">
-                <strong style="font-size:.875rem;color:var(--color-text);">${t.staff_name || 'Staff'}</strong>
+                <strong style="font-size:.875rem;color:var(--color-text);">${escapeMarkup(t.staff_name || 'Staff')}</strong>
                 <span class="gps-status-pill is-live" style="font-size:.6875rem;padding:.15rem .5rem;">Live</span>
               </div>
               <div style="font-family:var(--font-mono);font-size:.75rem;color:var(--color-primary);font-weight:600;">${t.request_code}</div>
-              <div style="font-size:.75rem;color:var(--color-text-secondary);margin-top:.15rem;">${t.area} · ${t.pickup_status}</div>
+              <div style="font-size:.75rem;color:var(--color-text-secondary);margin-top:.15rem;">${escapeMarkup(t.area)} · ${t.pickup_status}</div>
               <div style="font-size:.7rem;color:var(--color-text-muted);margin-top:.2rem;">Ping: ${formatTimestamp(t.timestamp)}</div>
             `;
             btn.addEventListener('click', () => this.focusTruck(t));

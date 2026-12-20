@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 
 from app.extensions import db
+from app.models.waste_request import category_values, canonical_category
 from app.models import Complaint, User, WasteRequest
 
 
@@ -47,7 +48,7 @@ def get_admin_kpis() -> dict:
     ).count()
     completed_collections = WasteRequest.query.filter_by(status="completed").count()
     active_complaints = Complaint.query.filter(
-        Complaint.status.in_(["open", "in_review"])
+        Complaint.status.in_(["open", "in_review", "under_review"])
     ).count()
     total_waste_kg = (
         db.session.query(func.coalesce(func.sum(WasteRequest.quantity_kg), 0.0))
@@ -96,7 +97,7 @@ def get_admin_chart_data() -> dict:
     # 2. Waste Category Distribution
     cat_counts: dict[str, int] = defaultdict(int)
     for req in requests:
-        cat_counts[req.category] += 1
+        cat_counts[canonical_category(req.category)] += 1
     sorted_cats = sorted(cat_counts.items(), key=lambda x: x[1], reverse=True)
     categories = {
         "labels": [c[0] for c in sorted_cats] or ["No Requests"],
@@ -117,7 +118,8 @@ def get_admin_chart_data() -> dict:
     # 4. Area-wise Waste Collection (kg & count, sorted descending)
     area_kg: dict[str, float] = defaultdict(float)
     for req in requests:
-        area_kg[req.area] += float(req.quantity_kg or 0.0)
+        if req.status == "completed":
+            area_kg[req.area] += float(req.quantity_kg or 0.0)
     sorted_areas = sorted(area_kg.items(), key=lambda x: x[1], reverse=True)[:8]
     areas = {
         "labels": [a[0] for a in sorted_areas] or ["No Areas"],
@@ -152,22 +154,25 @@ def build_report_data(period: str = "all", category_filter: str = "") -> tuple[l
         query = query.filter(WasteRequest.created_at >= cutoff)
 
     if category_filter:
-        query = query.filter(WasteRequest.category == category_filter)
+        query = query.filter(WasteRequest.category.in_(category_values(category_filter)))
 
     records = query.order_by(WasteRequest.created_at.desc()).all()
 
     by_category: dict[str, dict] = defaultdict(lambda: {"count": 0, "kg": 0.0})
     by_area: dict[str, dict] = defaultdict(lambda: {"count": 0, "kg": 0.0})
     for r in records:
-        by_category[r.category]["count"] += 1
-        by_category[r.category]["kg"] += float(r.quantity_kg or 0.0)
+        category = canonical_category(r.category)
+        by_category[category]["count"] += 1
         by_area[r.area]["count"] += 1
-        by_area[r.area]["kg"] += float(r.quantity_kg or 0.0)
+        if r.status == "completed":
+            by_category[category]["kg"] += float(r.quantity_kg or 0.0)
+            by_area[r.area]["kg"] += float(r.quantity_kg or 0.0)
 
     summary = {
         "total_count": len(records),
         "completed_count": sum(1 for r in records if r.status == "completed"),
-        "total_kg": round(sum(float(r.quantity_kg or 0.0) for r in records), 1),
+        "total_kg": round(sum(float(r.quantity_kg or 0.0) for r in records if r.status == "completed"), 1),
+        "requested_kg": round(sum(float(r.quantity_kg or 0.0) for r in records), 1),
         "by_category": dict(sorted(by_category.items(), key=lambda x: x[1]["kg"], reverse=True)),
         "by_area": dict(sorted(by_area.items(), key=lambda x: x[1]["kg"], reverse=True)),
     }

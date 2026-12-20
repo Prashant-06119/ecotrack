@@ -24,13 +24,17 @@ from app.models import (
     Notification, EcoPoint, ActivityLog
 )
 from app.services.workflow_service import generate_request_code, generate_qr_data_uri
+from app.models.waste_request import canonical_category
 
 
 def seed():
     app = create_app()
     with app.app_context():
-        db.drop_all()
+        if os.environ.get("ALLOW_DEMO_SEED") != "1":
+            raise RuntimeError("Demo seeding requires ALLOW_DEMO_SEED=1 and an empty database.")
         db.create_all()
+        if User.query.first() is not None or WasteRequest.query.first() is not None:
+            raise RuntimeError("Refusing to seed a non-empty database; existing records are unchanged.")
         print("✓ Tables created")
 
         # ─── Users ───
@@ -103,7 +107,7 @@ def seed():
             req_date = date.today() - timedelta(days=days_ago) + timedelta(days=2)
             req = WasteRequest(
                 citizen_id=cit.id,
-                waste_category=cat,
+                waste_category=canonical_category(cat),
                 description=desc,
                 quantity_kg=qty,
                 collection_address=addr,
@@ -195,7 +199,7 @@ def seed():
         complaints_data = [
             (c1, "service_quality", "Missed pickup last Tuesday", "The staff came but left without collecting the waste saying it was too heavy.", "resolved", "We apologize for the inconvenience. Your complaint has been forwarded to the team."),
             (c2, "staff_behavior", "Staff arrived late", "The staff arrived 3 hours after the scheduled time slot without any notification.", "open", None),
-            (c1, "app_issue", "Cannot track request status", "The tracking timeline is not updating even though staff confirmed pickup.", "under_review", "We are investigating this issue."),
+            (c1, "app_issue", "Cannot track request status", "The tracking timeline is not updating even though staff confirmed pickup.", "in_review", "We are investigating this issue."),
         ]
 
         for cit, cat, subj, desc, status, response in complaints_data:

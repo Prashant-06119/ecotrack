@@ -56,7 +56,7 @@ class CreateStaffForm(FlaskForm):
     email = EmailField("Email Address", validators=[DataRequired(), Email(), Length(max=150)])
     phone = StringField("Phone Number", validators=[DataRequired(), Length(min=7, max=25)])
     address = TextAreaField("Address", validators=[DataRequired(), Length(min=5, max=500)])
-    password = PasswordField("Initial Password", validators=[DataRequired(), Length(min=6, max=128)])
+    password = PasswordField("Initial Password", validators=[DataRequired(), Length(min=8, max=128)])
     confirm_password = PasswordField(
         "Confirm Password",
         validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],

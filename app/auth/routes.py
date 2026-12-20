@@ -106,7 +106,7 @@ def login():
         _FAILED_ATTEMPTS.pop(client_ip, None)
 
         next_page = request.args.get("next")
-        if next_page and not urlparse(next_page).netloc:
+        if next_page and next_page.startswith("/") and not next_page.startswith("//") and "\\" not in next_page and not urlparse(next_page).scheme and not urlparse(next_page).netloc:
             return redirect(next_page)
 
         flash(f"Welcome back, {user.full_name}!", "success")

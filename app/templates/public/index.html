@@ -120,6 +120,8 @@
       filter: drop-shadow(0 25px 50px rgba(16, 185, 129, 0.35));
     }
     #hero3DCanvas:active { cursor: grabbing; }
+    .eco-globe-fallback { display:grid; place-items:center; height:100%; font-size:clamp(6rem, 17vw, 13rem); filter:drop-shadow(0 0 36px rgba(52,211,153,.4)); }
+    .eco-globe-fallback::before { content:""; position:absolute; width:65%; max-width:340px; aspect-ratio:1; border:2px solid rgba(110,231,183,.4); border-radius:50%; transform:rotate(-25deg) scaleY(.65); pointer-events:none; }
 
     .hud-float-card {
       position: absolute; z-index: 5;
@@ -459,7 +461,9 @@
 
       <!-- Interactive 3D Globe Stage -->
       <div class="hero-3d-stage">
-        <div id="hero3DCanvas" aria-label="Interactive 3D EcoTrack Planet"></div>
+        <div id="hero3DCanvas" aria-label="EcoTrack Planet">
+          <div class="eco-globe-fallback" role="img" aria-label="Green planet with recycling rings">🌍</div>
+        </div>
 
         <!-- Floating 3D Glass HUD Cards -->
         <div class="hud-float-card hud-top-left float-3d card-3d">
@@ -739,9 +743,9 @@
       <div class="footer-col">
         <h4>Project</h4>
         <ul class="footer-links">
-          <li><a href="https://github.com" target="_blank" rel="noopener" style="color:inherit;">GitHub Repository</a></li>
-          <li><a href="#" style="color:inherit;">DevOps Mini Project</a></li>
-          <li><a href="#" style="color:inherit;">SDG 11 Documentation</a></li>
+          <li><a href="https://github.com/Prashant-06119/ecotrack" target="_blank" rel="noopener" style="color:inherit;">GitHub Repository</a></li>
+          <li><a href="https://github.com/Prashant-06119/ecotrack#readme" target="_blank" rel="noopener" style="color:inherit;">DevOps Mini Project</a></li>
+          <li><a href="https://sdgs.un.org/goals/goal11" target="_blank" rel="noopener" style="color:inherit;">SDG 11 Documentation</a></li>
         </ul>
       </div>
     </div>
@@ -755,9 +759,10 @@
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 <script src="{{ url_for('static', filename='js/eco3d.js') }}"></script>
 <script>
-  lucide.createIcons();
+  if (window.lucide) lucide.createIcons();
   if (window.EcoTrack3D) {
-    window.EcoTrack3D.initHeroScene('hero3DCanvas');
+    try { window.EcoTrack3D.initHeroScene('hero3DCanvas'); }
+    catch (error) { console.warn('3D globe unavailable; showing static fallback.', error); }
   }
 
   // Mobile menu toggle

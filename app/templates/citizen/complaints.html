@@ -60,7 +60,7 @@
     {% if complaints %}
     <div style="display:flex;flex-direction:column;">
       {% for c in complaints %}
-      {% set cs = {'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
+      {% set cs = {'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','in_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
       {% set cc = cs.get(c.status,'#F3F4F6::#374151').split('::') %}
       <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-border);">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.5rem;">

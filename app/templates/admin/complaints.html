@@ -23,7 +23,7 @@
 </div>
 
 <div style="display:flex;gap:.5rem;margin-bottom:1.25rem;flex-wrap:wrap;">
-  {% for s in ['','open','under_review','resolved','closed'] %}
+  {% for s in ['','open','in_review','resolved'] %}
   <a href="{{ url_for('admin.complaints_list', status=s) }}" style="padding:.4rem .875rem;border-radius:var(--radius-md);font-size:.8125rem;font-weight:600;text-decoration:none;border:1.5px solid {{ 'var(--color-primary)' if status_filter==s else 'var(--color-border)' }};background:{{ 'var(--color-primary-soft)' if status_filter==s else '#fff' }};color:{{ 'var(--color-primary)' if status_filter==s else 'var(--color-text)' }};">
     {{ 'All' if not s else s.replace('_',' ').title() }}
   </a>
@@ -43,7 +43,7 @@
       </thead>
       <tbody>
         {% for c in complaints %}
-        {% set cs={'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
+        {% set cs={'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','in_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
         {% set cc=cs.get(c.status,'#F3F4F6::#374151').split('::') %}
         <tr style="border-top:1px solid var(--color-border);" onmouseover="this.style.background='var(--color-bg)'" onmouseout="this.style.background=''">
           <td style="padding:.875rem 1.25rem;font-size:.875rem;font-weight:600;">{{ c.citizen.full_name }}</td>

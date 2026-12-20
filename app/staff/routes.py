@@ -61,6 +61,9 @@ def task_detail(request_id: int):
 
     form = StaffStatusForm(obj=req)
     if form.validate_on_submit():
+        req = WasteRequest.query.filter_by(id=request_id).with_for_update().populate_existing().first_or_404()
+        if req.assigned_staff_id != current_user.id:
+            abort(403)
         if req.status in ("completed", "cancelled", "rejected"):
             flash("This request is already finalized.", "warning")
             return redirect(url_for("staff.task_detail", request_id=req.id))
@@ -80,7 +83,7 @@ def task_detail(request_id: int):
     qr_data_uri = None
     if req.qr_token:
         try:
-            qr_data_uri = generate_qr_data_uri(req.qr_token)
+            qr_data_uri = generate_qr_data_uri(url_for("staff.scan_qr", qr_token=req.qr_token, _external=True))
         except Exception:
             qr_data_uri = None
 

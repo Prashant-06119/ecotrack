@@ -15,6 +15,23 @@ WASTE_CATEGORIES = (
     "Other",
 )
 
+CATEGORY_LEGACY = dict(zip(WASTE_CATEGORIES, (
+    "household", "plastic", "organic", "e_waste", "paper", "glass", "construction", "other"
+)))
+
+
+def canonical_category(category: str) -> str:
+    for name, slug in CATEGORY_LEGACY.items():
+        if category.casefold() in (name.casefold(), slug):
+            return name
+    return category
+
+
+def category_values(category: str) -> tuple[str, ...]:
+    name = canonical_category(category)
+    return (name, CATEGORY_LEGACY[name]) if name in CATEGORY_LEGACY else (category,)
+
+
 TIME_SLOTS = (
     "08:00 AM - 10:00 AM",
     "10:00 AM - 12:00 PM",

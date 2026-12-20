@@ -83,6 +83,10 @@ def start_tracking_session(
     if req.status not in ACTIVE_TASK_STATUSES:
         raise ValueError("Request must be assigned before starting tracking.")
 
+    coordinates = None
+    if lat is not None or lng is not None:
+        coordinates = validate_coordinates(lat, lng, accuracy)
+
     # Deactivate any stale active records for this request before starting fresh
     deactivate_request_tracking(req.id, final_status="stopped")
 
@@ -103,8 +107,8 @@ def start_tracking_session(
         )
 
     loc = None
-    if lat is not None and lng is not None:
-        lat_f, lng_f, acc_f = validate_coordinates(lat, lng, accuracy)
+    if coordinates is not None:
+        lat_f, lng_f, acc_f = coordinates
         loc = TruckLocation(
             staff_id=staff.id,
             request_id=req.id,

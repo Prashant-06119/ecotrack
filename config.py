@@ -2,6 +2,7 @@
 
 import os
 from datetime import timedelta
+from sqlalchemy.engine import URL
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -15,19 +16,18 @@ def _build_database_uri() -> str:
         if explicit_url.startswith("mysql://"):
             return explicit_url.replace("mysql://", "mysql+pymysql://", 1)
         if explicit_url.startswith("postgres://"):
-            return explicit_url.replace("postgres://", "postgresql://", 1)
+            return explicit_url.replace("postgres://", "postgresql+psycopg2://", 1)
+        if explicit_url.startswith("postgresql://"):
+            return explicit_url.replace("postgresql://", "postgresql+psycopg2://", 1)
         return explicit_url
-
-    # On Vercel serverless without an external DATABASE_URL, use writable /tmp SQLite
-    if os.getenv("VERCEL") and not os.getenv("MYSQL_HOST"):
-        return "sqlite:////tmp/ecotrack.db"
 
     user = os.getenv("MYSQL_USER", "ecotrack_user")
     password = os.getenv("MYSQL_PASSWORD", "")
     host = os.getenv("MYSQL_HOST", "localhost")
     port = os.getenv("MYSQL_PORT", "3306")
     database = os.getenv("MYSQL_DATABASE", "ecotrack_db")
-    return f"mysql+pymysql://{user}:{password}@{host}:{port}/{database}"
+    return URL.create("mysql+pymysql", username=user, password=password, host=host,
+                      port=int(port), database=database).render_as_string(hide_password=False)
 
 
 class BaseConfig:

@@ -89,7 +89,7 @@
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/ecotrack.git
+git clone https://github.com/Prashant-06119/ecotrack.git
 cd ecotrack
 ```
 
@@ -116,7 +116,7 @@ MYSQL_PASSWORD=ecotrack_pass
 docker compose up --build -d
 ```
 
-> The `web` container will auto-run `flask db upgrade` before starting Gunicorn.
+> The `web` container will run `flask --app run init-db` before starting Gunicorn.
 
 ### 4. Seed demo data
 
@@ -251,7 +251,7 @@ docker compose up --build -d
 docker compose logs -f web
 
 # Run database migrations manually
-docker compose exec web flask db upgrade
+docker compose exec web flask --app run init-db
 
 # Seed demo data
 docker compose --profile seed run --rm seed
@@ -270,7 +270,7 @@ docker compose down -v
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `SECRET_KEY` | Flask session signing key | *required* |
-| `DATABASE_URL` | SQLAlchemy connection string | `sqlite:///ecotrack.db` |
+| `DATABASE_URL` | SQLAlchemy connection string | Required for Vercel deployments |
 | `FLASK_ENV` | `development` / `production` / `testing` | `production` |
 | `MYSQL_ROOT_PASSWORD` | MySQL root password | `rootpass` |
 | `MYSQL_DATABASE` | Database name | `ecotrack_db` |
@@ -323,6 +323,18 @@ Push to main/develop
 > Tests and Docker build run without any secrets configured.
 
 ---
+
+## Vercel deployment (persistent data required)
+
+Do not merge/deploy this change until you have a working external database and have reviewed any existing data you need to preserve. Previous deployments automatically seeded isolated temporary SQLite files; these may already contain different histories. They are not a reliable backup and this version does not attempt to overwrite or silently migrate them.
+
+1. Provision a persistent MySQL or PostgreSQL database for EcoTrack. Use the provider's TLS-enabled connection URL (e.g. `postgresql://user:password@host/db?sslmode=require`).
+2. Set `DATABASE_URL` and a shared random `SECRET_KEY` (at least 32 characters) in Vercel project environment variables, including Preview if testing previews. Keep secrets out of GitHub. Use a separate database for previews.
+3. From a trusted local checkout, configure the same variables locally using a private .env or your shell. Install requirements and run `python -m flask --app run init-db` against the intended database. This creates missing tables only. For existing databases, back up and review the schema before changing it; create_all does not migrate existing columns.
+4. For a disposable demo database only, set `ALLOW_DEMO_SEED=1` and run `python -m database.seed` once. The seeder refuses non-empty databases; never seed a real production database with public demo accounts. For real operation, create an administrator privately and use unique credentials.
+5. Review and deploy the fix branch after successful CI checks. Verify /health, login, pickup, assignment, GPS/QR, completion and reward consistency in an isolated preview, then approve production deployment.
+
+The API fails clearly without a persistent database URL and strong shared key, and it never seeds or recreates tables on cold starts.
 
 ## 🌍 Deployment (Render)
 

@@ -52,7 +52,7 @@ services:
       - uploads_data:/app/app/static/uploads
     command: >
       sh -c "
-        flask db upgrade &&
+        flask --app run init-db &&
         gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 120
                  --access-logfile - --error-logfile - run:app
       "
@@ -68,6 +68,7 @@ services:
     env_file:
       - .env
     environment:
+      ALLOW_DEMO_SEED: "1"
       DATABASE_URL: "mysql+pymysql://${MYSQL_USER:-ecotrack}:${MYSQL_PASSWORD:-ecotrack_pass}@db:3306/${MYSQL_DATABASE:-ecotrack_db}"
     depends_on:
       db:

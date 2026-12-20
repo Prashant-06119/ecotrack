@@ -44,8 +44,8 @@
     </select>
     <select name="category" style="padding:.5rem .875rem;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:.875rem;font-family:var(--font-body);outline:none;background:#fff;">
       <option value="">All Categories</option>
-      {% for c in ['household','plastic','organic','e_waste','paper','glass','construction','other'] %}
-      <option value="{{ c }}" {{ 'selected' if category_filter == c }}>{{ c.replace('_',' ').title() }}</option>
+      {% for c in ['Household Waste','Plastic Waste','Organic Waste','E-Waste','Paper Waste','Glass Waste','Construction Waste','Other'] %}
+      <option value="{{ c }}" {{ 'selected' if category_filter == c }}>{{ c }}</option>
       {% endfor %}
     </select>
     <button type="submit" style="padding:.5rem 1rem;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-md);font-size:.875rem;font-weight:600;cursor:pointer;">Filter</button>

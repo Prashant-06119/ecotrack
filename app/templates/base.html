@@ -182,7 +182,7 @@
           <span class="role-badge {{ current_user.role }}">{{ current_user.role }}</span>
 
           <!-- Notifications -->
-          <a href="{% block notif_link %}#{% endblock %}" class="notif-btn" aria-label="Notifications">
+          <a href="{% block notif_link %}{{ url_for('admin.notifications') if current_user.role == 'admin' else url_for('staff.notifications') if current_user.role == 'staff' else url_for('citizen.notifications') }}{% endblock %}" class="notif-btn" aria-label="Notifications">
             <i data-lucide="bell" width="20" height="20"></i>
             {% if unread_count is defined and unread_count %}
             <span class="notif-dot"></span>

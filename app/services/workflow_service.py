@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import qrcode
 
 from app.extensions import db
+from app.models.waste_request import canonical_category
 from app.models import ActivityLog, CollectionUpdate, EcoPoint, Notification, User, WasteRequest
 
 # Points awarded per category upon verified completion
@@ -137,12 +138,16 @@ def assign_staff_to_request(
     note: str | None = None,
 ) -> None:
     """Assign a staff member to a waste request and transition status to assigned."""
+    if req.status not in ("pending", "assigned"):
+        raise ValueError("Only pending or assigned requests may be assigned.")
+    if staff_user.role != "staff" or not staff_user.is_active_account:
+        raise ValueError("Assignment requires an active staff account.")
     old_status = req.status
     req.assigned_staff_id = staff_user.id
     if req.status == "pending":
         req.status = "assigned"
 
-    history_note = note or f"Assigned to collection staff: {staff_user.full_name}."
+    history_note = f"Assigned to collection staff: {staff_user.full_name}."
     db.session.add(
         CollectionUpdate(
             request_id=req.id,
@@ -184,6 +189,12 @@ def update_request_status(
 ) -> None:
     """Transition request status, record history, notify citizen, and award Eco Points on completion."""
     old_status = req.status
+    if old_status in ("completed", "cancelled", "rejected"):
+        if old_status == new_status:
+            return
+        raise ValueError("A finalized request cannot be reopened.")
+    if old_status == new_status:
+        return
     req.status = new_status
     if completion_notes is not None:
         req.completion_notes = completion_notes
@@ -212,7 +223,7 @@ def update_request_status(
     if new_status == "completed":
         existing_award = EcoPoint.query.filter_by(request_id=req.id).first()
         if not existing_award:
-            base_pts = CATEGORY_POINTS.get(req.category, 15)
+            base_pts = CATEGORY_POINTS.get(canonical_category(req.category), 15)
             weight_bonus = min(int(req.quantity_kg // 5) * 5, 25)
             earned = base_pts + weight_bonus
             db.session.add(

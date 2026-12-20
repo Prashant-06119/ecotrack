@@ -19,6 +19,7 @@ def db(app):
         _db.create_all()
         _seed_test_users(_db)
         yield _db
+        _db.session.remove()  # Release read locks before teardown on PostgreSQL.
         _db.drop_all()
 
 

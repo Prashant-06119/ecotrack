@@ -23,6 +23,7 @@ from app.admin.forms import (
     UpdateRequestStatusForm,
 )
 from app.extensions import db
+from app.models.waste_request import category_values, canonical_category
 from app.models import (
     ActivityLog,
     COMPLAINT_STATUSES,
@@ -74,7 +75,7 @@ def dashboard():
 def requests_list():
     q = request.args.get("q", "").strip()
     status_filter = request.args.get("status", "").strip()
-    category_filter = request.args.get("category", "").strip()
+    category_filter = canonical_category(request.args.get("category", "").strip())
 
     query = WasteRequest.query
     if q:
@@ -83,12 +84,13 @@ def requests_list():
             or_(
                 WasteRequest.request_code.ilike(p),
                 WasteRequest.area.ilike(p),
+                WasteRequest.citizen.has(User.full_name.ilike(p)),
             )
         )
     if status_filter:
         query = query.filter_by(status=status_filter)
     if category_filter:
-        query = query.filter_by(category=category_filter)
+        query = query.filter(WasteRequest.category.in_(category_values(category_filter)))
 
     all_requests = query.order_by(WasteRequest.created_at.desc()).all()
     return render_template(
@@ -111,19 +113,26 @@ def request_detail(request_id: int):
 
     assign_form = AssignStaffForm()
     assign_form.staff_id.choices = [(s.id, s.full_name) for s in staff_members]
-    status_form = UpdateRequestStatusForm()
+    status_form = UpdateRequestStatusForm(status=req.status)
 
     if "assign_staff" in request.form and assign_form.validate_on_submit():
-        staff_user = User.query.get_or_404(assign_form.staff_id.data)
+        req = db.session.query(WasteRequest).filter_by(id=req.id).with_for_update().populate_existing().one()
+        if req.status not in ("pending", "assigned"):
+            flash("Only pending or assigned requests can be assigned.", "warning")
+            return redirect(url_for("admin.request_detail", request_id=req.id))
+        staff_user = User.query.filter_by(id=assign_form.staff_id.data, role="staff", is_active_account=True).first_or_404()
         req.admin_notes = assign_form.admin_notes.data or req.admin_notes
         assign_staff_to_request(req, staff_user, current_user, assign_form.admin_notes.data)
         flash(f"Request {req.request_code} assigned to {staff_user.full_name}.", "success")
         return redirect(url_for("admin.request_detail", request_id=req.id))
 
     if "update_status" in request.form and status_form.validate_on_submit():
+        req = db.session.query(WasteRequest).filter_by(id=req.id).with_for_update().populate_existing().one()
         new_status = status_form.status.data
+        if req.status in ("completed", "cancelled", "rejected") or (new_status in ("assigned", "in_progress", "completed") and not req.assigned_staff_id):
+            flash("Finalized requests cannot be changed, and a staff assignment is required.", "warning")
+            return redirect(url_for("admin.request_detail", request_id=req.id))
         notes = status_form.admin_notes.data or None
-        req.admin_notes = notes or req.admin_notes
         update_request_status(req, new_status, current_user, notes)
         flash(f"Status updated to {new_status.replace('_', ' ')}.", "success")
         return redirect(url_for("admin.request_detail", request_id=req.id))
@@ -262,7 +271,7 @@ def complaints_list():
     status_filter = request.args.get("status", "").strip()
     query = Complaint.query
     if status_filter:
-        query = query.filter_by(status=status_filter)
+        query = query.filter(Complaint.status.in_(["in_review", "under_review"])) if status_filter in ("in_review", "under_review") else query.filter_by(status=status_filter)
     all_complaints = query.order_by(Complaint.created_at.desc()).all()
     return render_template(
         "admin/complaints.html",
@@ -278,6 +287,8 @@ def complaints_list():
 def complaint_detail(complaint_id: int):
     comp = Complaint.query.get_or_404(complaint_id)
     form = ComplaintResponseForm(obj=comp)
+    if request.method == "GET" and comp.status == "under_review":
+        form.status.data = "in_review"
 
     if form.validate_on_submit():
         old_status = comp.status
@@ -314,7 +325,7 @@ def complaint_detail(complaint_id: int):
 @role_required("admin")
 def reports():
     period = request.args.get("period", "all")
-    category_filter = request.args.get("category", "").strip()
+    category_filter = canonical_category(request.args.get("category", "").strip())
     records, summary = build_report_data(period, category_filter)
 
     # Build row dicts expected by the template
@@ -336,6 +347,7 @@ def reports():
         "completed": summary["completed_count"],
         "pending": summary.get("pending_count", sum(1 for r in records if r.status == "pending")),
         "total_waste_kg": summary["total_kg"],
+        "requested_kg": summary["requested_kg"],
         "rows": rows,
     }
 
@@ -351,7 +363,7 @@ def reports():
 @role_required("admin")
 def export_csv():
     period = request.args.get("period", "all")
-    category_filter = request.args.get("category", "").strip()
+    category_filter = canonical_category(request.args.get("category", "").strip())
     records, _ = build_report_data(period, category_filter)
     csv_content = export_requests_csv(records)
     filename = f"ecotrack_report_{period}_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv"
@@ -378,7 +390,18 @@ def eco_points_board():
         .outerjoin(EcoPoint, EcoPoint.user_id == User.id)
         .filter(User.role == "citizen")
         .group_by(User.id, User.full_name, User.email)
-        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc())
+        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc(), User.id.asc())
         .all()
     )
     return render_template("admin/eco_points.html", leaderboard=leaderboard)
+
+
+@admin_bp.route("/notifications", methods=["GET", "POST"])
+@role_required("admin")
+def notifications():
+    if request.method == "POST":
+        Notification.query.filter_by(user_id=current_user.id, is_read=False).update({"is_read": True})
+        db.session.commit()
+        return redirect(url_for("admin.notifications"))
+    items = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).all()
+    return render_template("admin/notifications.html", notifications=items)

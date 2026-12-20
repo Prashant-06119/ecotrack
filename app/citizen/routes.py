@@ -7,6 +7,7 @@ from sqlalchemy import func, or_
 from app.citizen import citizen_bp
 from app.citizen.forms import ComplaintForm, PasswordChangeForm, ProfileUpdateForm, WasteRequestForm
 from app.extensions import db
+from app.models.waste_request import category_values, canonical_category
 from app.models import (
     ActivityLog,
     Complaint,
@@ -40,7 +41,7 @@ def dashboard():
     ).count()
     active_complaints = Complaint.query.filter(
         Complaint.citizen_id == current_user.id,
-        Complaint.status.in_(["open", "in_review"]),
+        Complaint.status.in_(["open", "in_review", "under_review"]),
     ).count()
 
     recent_requests = (
@@ -111,7 +112,7 @@ def new_request():
 def my_requests():
     """List citizen's waste requests with search, category, and status filters."""
     search_q = request.args.get("q", "").strip()
-    category_filter = request.args.get("category", "").strip()
+    category_filter = canonical_category(request.args.get("category", "").strip())
     status_filter = request.args.get("status", "").strip()
 
     query = WasteRequest.query.filter_by(citizen_id=current_user.id)
@@ -126,7 +127,7 @@ def my_requests():
             )
         )
     if category_filter:
-        query = query.filter_by(category=category_filter)
+        query = query.filter(WasteRequest.category.in_(category_values(category_filter)))
     if status_filter:
         query = query.filter_by(status=status_filter)
 
@@ -165,7 +166,7 @@ def request_detail(request_id: int):
 @role_required("citizen")
 def cancel_request(request_id: int):
     """Allow citizen to cancel an eligible pending or assigned request."""
-    req = WasteRequest.query.get_or_404(request_id)
+    req = WasteRequest.query.filter_by(id=request_id).with_for_update().first_or_404()
     if req.citizen_id != current_user.id:
         abort(403)
 
@@ -205,7 +206,7 @@ def complaints():
                 user_id=admin.id,
                 title="New Citizen Complaint",
                 message=f"{current_user.full_name} filed a complaint: {comp.subject}",
-                link="/admin/complaints",
+                link=f"/admin/complaints/{comp.id}",
             )
         log_activity(
             actor_id=current_user.id,
@@ -245,7 +246,7 @@ def eco_points():
         .outerjoin(EcoPoint, EcoPoint.user_id == User.id)
         .filter(User.role == "citizen", User.is_active_account.is_(True))
         .group_by(User.id, User.full_name)
-        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc())
+        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc(), User.id.asc())
         .limit(10)
         .all()
     )
@@ -257,7 +258,7 @@ def eco_points():
         .outerjoin(EcoPoint, EcoPoint.user_id == User.id)
         .filter(User.role == "citizen", User.is_active_account.is_(True))
         .group_by(User.id)
-        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc())
+        .order_by(func.coalesce(func.sum(EcoPoint.points), 0).desc(), User.id.asc())
         .all()
     )
     my_rank = next(
@@ -266,7 +267,7 @@ def eco_points():
     )
     return render_template(
         "citizen/eco_points.html",
-        total_points=current_user.total_eco_points,
+        total_points=sum(point.points for point in my_points),
         my_points=my_points,
         my_rank=my_rank,
         leaderboard=leaderboard,

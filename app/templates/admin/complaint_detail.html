@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Complaint #{{ complaint.id }}{% endblock %}
 {% block topbar_title %}Complaint Detail{% endblock %}
-{% block notif_link %}#{% endblock %}
 {% block user_menu_links %}<a href="{{ url_for('admin.staff_list') }}"><i data-lucide="users" width="16" height="16"></i> Staff</a>{% endblock %}
 {% block sidebar_nav %}
 <div class="sidebar-section-label">Overview</div>
@@ -25,7 +24,7 @@
 <div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;align-items:start;">
   <!-- Complaint detail -->
   <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:1.75rem;">
-    {% set cs={'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
+    {% set cs={'open':'#DBEAFE::#1E40AF','under_review':'#FEF3C7::#92400E','in_review':'#FEF3C7::#92400E','resolved':'#DCFCE7::#15803D','closed':'#F3F4F6::#374151'} %}
     {% set cc=cs.get(complaint.status,'#F3F4F6::#374151').split('::') %}
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.25rem;">
       <div>
